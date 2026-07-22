@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="航向你的海岛 应用图标（滨田英明日系配色）">
+  <title>航向你的海岛 · 海岛八音盒</title>
+  <desc>扁平化日系滨田英明风格：高明度、低饱和的清新蓝色系，通透留白。</desc>
+  <defs>
+    <!-- 天空：高明度低饱和的柔蓝渐变，向海平线渐白（通透） -->
+    <linearGradient id="hSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0"    stop-color="#b9dbe8"/>
+      <stop offset="0.5"  stop-color="#d7edf4"/>
+      <stop offset="1"    stop-color="#edf6f8"/>
+    </linearGradient>
+    <!-- 海面：柔和低饱和的清新蓝 -->
+    <linearGradient id="hSea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a8cbe0"/>
+      <stop offset="1" stop-color="#77a4c8"/>
+    </linearGradient>
+    <!-- 柔阳：不饱和的暖白，仅作氛围光 -->
+    <radialGradient id="hSun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0"   stop-color="#fdf7ea"/>
+      <stop offset="0.7" stop-color="#f6ecd6"/>
+      <stop offset="1"   stop-color="#f3e7cf"/>
+    </radialGradient>
+    <radialGradient id="hSunGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fdf6e6" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#fdf6e6" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="hRound"><rect x="0" y="0" width="512" height="512" rx="112" ry="112"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#hRound)">
+    <!-- 天空 -->
+    <rect x="0" y="0" width="512" height="512" fill="url(#hSky)"/>
+
+    <!-- 柔阳（右上，低饱和氛围光） -->
+    <circle cx="382" cy="132" r="104" fill="url(#hSunGlow)"/>
+    <circle cx="382" cy="132" r="44"  fill="url(#hSun)"/>
+
+    <!-- 白云：蓬松扁平简笔，柔和半透明 -->
+    <g fill="#ffffff">
+      <g opacity="0.72">
+        <circle cx="118" cy="120" r="19"/>
+        <circle cx="144" cy="110" r="25"/>
+        <circle cx="172" cy="121" r="17"/>
+        <rect x="116" y="118" width="58" height="16" rx="8"/>
+      </g>
+      <g opacity="0.5">
+        <circle cx="300" cy="236" r="14"/>
+        <circle cx="320" cy="229" r="18"/>
+        <circle cx="340" cy="236" r="12"/>
+        <rect x="298" y="234" width="44" height="12" rx="6"/>
+      </g>
+    </g>
+
+    <!-- 海鸥：写意双弧，低饱和柔灰蓝，远景通透感 -->
+    <g fill="none" stroke="#8aa8c6" stroke-width="4" stroke-linecap="round" opacity="0.8">
+      <path d="M96 196 Q112 182 128 195 Q144 182 160 196"/>
+      <path d="M176 168 Q188 158 200 168 Q212 158 224 168" stroke-width="3.2" opacity="0.85"/>
+      <path d="M232 214 Q243 205 254 214 Q265 205 276 214" stroke-width="3" opacity="0.7"/>
+    </g>
+
+    <!-- 音符：呼应八音盒，低饱和柔蓝、轻盈半透明 -->
+    <g fill="#7ba2c6" opacity="0.55">
+      <g transform="translate(430 214)">
+        <ellipse cx="0" cy="26" rx="6.6" ry="4.8" transform="rotate(-20 0 26)"/>
+        <rect x="4.8" y="-4" width="2.8" height="30" rx="1.4"/>
+        <path d="M7.6 -4 q11 3.5 8 17 q-1 -8 -8 -10.5 Z"/>
+      </g>
+      <g transform="translate(462 246) scale(0.76)" opacity="0.85">
+        <ellipse cx="0" cy="26" rx="6.6" ry="4.8" transform="rotate(-20 0 26)"/>
+        <rect x="4.8" y="-4" width="2.8" height="30" rx="1.4"/>
+        <path d="M7.6 -4 q11 3.5 8 17 q-1 -8 -8 -10.5 Z"/>
+      </g>
+    </g>
+
+    <!-- 海面（低海平线，留出大片天空，日系通透） -->
+    <path d="M0 340 Q128 332 256 340 Q384 348 512 340 L512 512 L0 512 Z" fill="url(#hSea)"/>
+
+    <!-- 远景海岛：柔蓝低饱和剪影，坐落海平线、半透明制造远近雾感 -->
+    <g transform="translate(354 280) scale(2.35)" opacity="0.85">
+      <path d="M4 32 Q6 21 16 20 Q26 19 36 20 Q44 22 46 32 Z" fill="#a7c1d6"/>
+      <path d="M9 26 Q17 21.5 25 21.4 Q33 21.5 41 26 Q33 23.5 25 23.5 Q17 23.5 9 26 Z" fill="#c3d6e6"/>
+      <path d="M23 21 Q24.2 14.6 27 10" fill="none" stroke="#8a9fb7" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M27 9.8 C21.5 6.8 16.5 8 12.8 12 C18.4 8.8 23 9.8 27.6 10.8 Z" fill="#96acc6"/>
+      <path d="M27 9.8 C25.6 5 25.1 3 25.4 1.9 C26.8 4 27.8 7 28.4 10 Z" fill="#8aa0bd"/>
+      <path d="M27 9.8 C32.2 6.8 37 8 40.8 12 C35.2 8.8 30.6 9.8 26.4 10.8 Z" fill="#96acc6"/>
+    </g>
+
+    <!-- 海平线柔浪花 -->
+    <path d="M14 356 Q92 348 170 356 Q250 364 330 356 Q410 348 500 356" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" opacity="0.42"/>
+
+    <!-- 帆船：白帆 + 柔和低饱和船身，清新主体 -->
+    <g transform="translate(150 244) scale(3.5)">
+      <line x1="24" y1="2" x2="24" y2="28" stroke="#a08e78" stroke-width="2" stroke-linecap="round"/>
+      <polygon points="23,5 6,26 23,26" fill="#ffffff" stroke="#cadfe9" stroke-width="1"/>
+      <polygon points="25,4 44,24 25,26" fill="#eef6fa" stroke="#c2dae7" stroke-width="1"/>
+      <path d="M2 26 Q24 30 46 26 L44 32 Q24 36 4 32 Z" fill="#b7a583"/>
+      <path d="M5 29 Q24 33 43 29 L42 31 Q24 35 6 31 Z" fill="#cdbb97"/>
+    </g>
+
+    <!-- 前景浪涌 + 柔浪花 -->
+    <path d="M0 424 Q100 414 200 424 Q300 434 400 424 Q460 418 512 424 L512 512 L0 512 Z" fill="#86b0d2" opacity="0.5"/>
+    <path d="M26 420 Q116 411 206 420 Q296 429 386 420 Q446 415 506 420" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+    <path d="M0 466 Q110 457 220 466 Q330 475 440 466 Q476 463 512 466" fill="none" stroke="#f0f8fb" stroke-width="2.6" stroke-linecap="round" opacity="0.45"/>
+
+    <!-- 内圈柔光描边 -->
+    <rect x="1.5" y="1.5" width="509" height="509" rx="110.5" ry="110.5" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.4"/>
+  </g>
+</svg>
