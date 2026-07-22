@@ -179,6 +179,19 @@
       filter: drop-shadow(0 1px 3px rgba(27, 108, 168, 0.2));
     }
 
+    .endpoint {
+      min-width: 34px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    /* harbor mode: 码头 / 海岛 endpoint icons (dock.svg / island.svg) */
+    .endpoint .port-icon {
+      width: 30px;
+      height: auto;
+      vertical-align: middle;
+      filter: drop-shadow(0 1px 3px rgba(27, 108, 168, 0.2));
+    }
+
     .controls {
       display: flex;
       align-items: center;
@@ -232,6 +245,13 @@
       user-select: none;
     }
     .layer input { accent-color: var(--accent); width: 15px; height: 15px; }
+    /* display-option group, separated from the instrument switches above */
+    .options-group {
+      margin-top: 4px;
+      padding-top: 10px;
+      margin-bottom: 0;
+      border-top: 1px solid rgba(27, 108, 168, 0.14);
+    }
 
     .status {
       margin-top: 16px;
@@ -253,12 +273,12 @@
     <canvas id="viz" width="504" height="90"></canvas>
 
     <div class="progress-row">
-      <span id="curTime">0:00</span>
+      <span id="curTime" class="endpoint">0:00</span>
       <div class="progress-track" id="track">
         <div class="progress-fill" id="fill"></div>
         <img class="progress-knob" id="knob" src="./src/assets/sailboat.svg" alt="帆船" />
       </div>
-      <span id="totTime">0:00</span>
+      <span id="totTime" class="endpoint">0:00</span>
     </div>
 
     <div class="controls">
@@ -273,6 +293,9 @@
         <label class="layer"><input type="checkbox" id="layerGuitar" checked> 吉他</label>
         <label class="layer"><input type="checkbox" id="layerBacking" checked> 原曲伴奏</label>
         <label class="layer"><input type="checkbox" id="layerAccomp" checked> 合成伴奏</label>
+      </div>
+      <div class="layers options-group">
+        <label class="layer"><input type="checkbox" id="optHarbor" checked> 码头·海岛航程标记</label>
       </div>
     </div>
 
@@ -299,6 +322,7 @@
       layerGuitar: document.getElementById("layerGuitar"),
       layerBacking: document.getElementById("layerBacking"),
       layerAccomp: document.getElementById("layerAccomp"),
+      optHarbor: document.getElementById("optHarbor"),
     };
 
     // ---------- State ----------
@@ -329,6 +353,7 @@
     let isSeeking = false;
     let lyricLines = [];       // parsed lyrics.json lines
     let curLineIdx = -1;       // currently rendered lyric line index
+    let showHarborLabels = true; // progress-bar ends show 码头 / 海岛 instead of time
 
     // layer enable flags (mirror the checkboxes)
     const layers = { musicbox: true, piano: true, guitar: true, backing: true, accomp: true };
@@ -439,7 +464,7 @@
       // otherwise melody-only duration. The offset is internal scheduling,
       // not part of the song length.
       totalDuration = backingLoaded ? backingDuration : melodyDuration * backingStretch;
-      el.totTime.textContent = formatTime(totalDuration);
+      if (!showHarborLabels) el.totTime.textContent = formatTime(totalDuration);
     }
 
     function setupBackingPlayer(meta) {
@@ -810,7 +835,20 @@
       const pct = (ratio * 100).toFixed(2) + "%";
       el.fill.style.width = pct;
       el.knob.style.left = pct;
-      el.curTime.textContent = formatTime(seconds);
+      if (!showHarborLabels) el.curTime.textContent = formatTime(seconds);
+    }
+
+    // Progress-bar endpoint markers. Harbor mode (default) shows the 码头 / 海岛
+    // icons (dock.svg / island.svg) for thematic immersion; toggled off, the ends
+    // fall back to elapsed / total time text.
+    function applyProgressLabels() {
+      if (showHarborLabels) {
+        el.curTime.innerHTML = '<img class="port-icon" src="./src/assets/dock.svg" alt="码头" title="码头 · 起点">';
+        el.totTime.innerHTML = '<img class="port-icon" src="./src/assets/island.svg" alt="海岛" title="海岛 · 终点">';
+      } else {
+        el.totTime.textContent = formatTime(totalDuration);
+        el.curTime.textContent = formatTime(audioReady ? Tone.Transport.seconds : 0);
+      }
     }
 
     function seekFromEvent(evt) {
@@ -854,6 +892,10 @@
       recomputeDuration();
     });
     el.layerAccomp.addEventListener("change", () => { layers.accomp = el.layerAccomp.checked; applyLayers(); });
+    el.optHarbor.addEventListener("change", () => {
+      showHarborLabels = el.optHarbor.checked;
+      applyProgressLabels();
+    });
 
     // ---------- 4c. Lyrics (karaoke, per-character) ----------
     // Lyric timestamps live on the recording timeline, which the backing track
@@ -1044,6 +1086,7 @@
     // ---------- Init ----------
     window.addEventListener("resize", setupCanvasDPR);
     setupCanvasDPR();
+    applyProgressLabels();
     requestAnimationFrame(draw);
     requestAnimationFrame(progressLoop);
     loadMelody();
