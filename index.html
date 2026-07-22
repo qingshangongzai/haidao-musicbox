@@ -13,6 +13,8 @@
       --accent-soft: #4ba3d3;
       --text: #0d3b57;
       --panel: rgba(255, 255, 255, 0.72);
+      --lyric-fill: #1b6ca8;
+      --lyric-idle: rgba(13, 59, 87, 0.4);
     }
 
     * { box-sizing: border-box; }
@@ -66,27 +68,63 @@
       width: 100%;
     }
 
-    .meta-grid, canvas, .progress-row, .controls, .panel, .status {
+    .lyrics, canvas, .progress-row, .controls, .panel, .status {
       width: 100%;
     }
 
-    .meta-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px 16px;
-      font-size: 13px;
-      background: rgba(255, 255, 255, 0.5);
-      border-radius: 12px;
-      padding: 14px 16px;
+    .lyrics {
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      text-align: center;
+      padding: 12px 10px;
       margin-bottom: 18px;
+      font-size: 22px;
+      line-height: 1.5;
+      letter-spacing: 2px;
     }
 
-    .meta-grid .label { color: var(--accent); opacity: 0.8; }
-    .meta-grid .value { font-weight: 600; text-align: right; }
+    .lyrics .char {
+      display: inline-block;
+      color: var(--text);
+      opacity: 0.42;
+      filter: blur(1.3px);
+      transition: color 0.28s ease, opacity 0.28s ease, filter 0.28s ease,
+        transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    /* not yet sung: soft and slightly blurred, receding into the distance */
+    .lyrics .char.unsung { opacity: 0.42; filter: blur(1.3px); }
+    /* already sung: settled into a gently faded accent color */
+    .lyrics .char.sung { color: var(--accent); opacity: 0.62; filter: none; }
+    /* current: a transparent glyph filled by a left-to-right gradient wipe
+       (updated per frame in JS), lifted with a soft breathing glow */
+    .lyrics .char.cur {
+      opacity: 1;
+      filter: none;
+      font-weight: 600;
+      color: transparent;
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      transform: translateY(-3px) scale(1.16);
+      animation: lyricGlow 1.4s ease-in-out infinite;
+    }
+    @keyframes lyricGlow {
+      0%, 100% { filter: drop-shadow(0 2px 6px rgba(27, 108, 168, 0.35)); }
+      50% { filter: drop-shadow(0 3px 12px rgba(75, 163, 211, 0.7)); }
+    }
+
+    .lyrics.line-enter { animation: lyricFade 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes lyricFade {
+      from { opacity: 0; transform: translateY(10px); filter: blur(3px); }
+      to { opacity: 1; transform: none; filter: blur(0); }
+    }
 
     canvas {
       width: 100%;
-      height: 90px;
+      height: 120px;
       display: block;
       border-radius: 12px;
       background: rgba(27, 108, 168, 0.08);
@@ -202,13 +240,7 @@
   <main class="card">
     <img class="logo" src="./src/assets/title-logo.svg" alt="航向你的海岛 · My Course To Your Island" />
 
-    <div class="meta-grid" id="metaGrid">
-      <span class="label">BPM</span><span class="value" id="mBpm">-</span>
-      <span class="label">拍号</span><span class="value" id="mTime">-</span>
-      <span class="label">总时长</span><span class="value" id="mDuration">-</span>
-      <span class="label">音符数</span><span class="value" id="mNotes">-</span>
-      <span class="label">音轨来源</span><span class="value" id="mSource">-</span>
-    </div>
+    <div class="lyrics" id="lyrics"></div>
 
     <canvas id="viz" width="504" height="90"></canvas>
 
@@ -244,11 +276,7 @@
 
     // ---------- DOM ----------
     const el = {
-      bpm: document.getElementById("mBpm"),
-      time: document.getElementById("mTime"),
-      duration: document.getElementById("mDuration"),
-      notes: document.getElementById("mNotes"),
-      source: document.getElementById("mSource"),
+      lyrics: document.getElementById("lyrics"),
       canvas: document.getElementById("viz"),
       curTime: document.getElementById("curTime"),
       totTime: document.getElementById("totTime"),
@@ -291,6 +319,8 @@
     let audioReady = false;    // Tone.start() done + graph built
     let isPlaying = false;
     let isSeeking = false;
+    let lyricLines = [];       // parsed lyrics.json lines
+    let curLineIdx = -1;       // currently rendered lyric line index
 
     // layer enable flags (mirror the checkboxes)
     const layers = { musicbox: true, piano: true, guitar: true, backing: true, accomp: true };
@@ -381,12 +411,6 @@
         melodyOffset = Number(data.meta.backingOffset) || 0;
         recomputeDuration();
 
-        // Display meta
-        el.bpm.textContent = data.meta.bpm ?? "-";
-        el.time.textContent = data.meta.timeSignature || "-";
-        el.notes.textContent = data.notes.length + " 主旋律" + (accompNotes.length ? " + " + accompNotes.length + " 伴奏" : "");
-        el.source.textContent = data.meta.trackSource || "-";
-
         el.playBtn.disabled = false;
         setStatus("旋律数据已识别，主旋律 " + data.notes.length + " 音符。点击播放开始验证。");
 
@@ -407,7 +431,6 @@
       // otherwise melody-only duration. The offset is internal scheduling,
       // not part of the song length.
       totalDuration = backingLoaded ? backingDuration : melodyDuration * backingStretch;
-      el.duration.textContent = formatTime(totalDuration) + "  (" + totalDuration.toFixed(1) + "s)";
       el.totTime.textContent = formatTime(totalDuration);
     }
 
@@ -824,6 +847,93 @@
     });
     el.layerAccomp.addEventListener("change", () => { layers.accomp = el.layerAccomp.checked; applyLayers(); });
 
+    // ---------- 4c. Lyrics (karaoke, per-character) ----------
+    // Lyric timestamps live on the recording timeline, which the backing track
+    // is anchored to at transport 0 (player.sync().start(0)). With the current
+    // MIDI the melody carries no offset (melodyOffset = 0, backingStretch = 1),
+    // so lyric times map directly onto Tone.Transport.seconds — no off/sc
+    // correction is needed here.
+    async function loadLyrics() {
+      try {
+        const res = await fetch("./src/data/lyrics.json", { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        lyricLines = Array.isArray(data.lines) ? data.lines : [];
+        renderLyrics(0); // paint the opening line before playback starts
+      } catch (err) {
+        console.warn("歌词加载失败，已隐藏歌词层：", err.message);
+        lyricLines = [];
+        el.lyrics.style.display = "none";
+      }
+    }
+
+    // Pick the line to display for time t: the last line already started, with
+    // a short lead-in so the next line appears just before it begins.
+    function pickLineIndex(t) {
+      const LEAD = 0.5;
+      let idx = -1;
+      for (let i = 0; i < lyricLines.length; i++) {
+        if (lyricLines[i].start <= t) idx = i;
+        else break;
+      }
+      if (idx + 1 < lyricLines.length && lyricLines[idx + 1].start - t <= LEAD) idx += 1;
+      return idx;
+    }
+
+    function buildLineDOM(idx) {
+      el.lyrics.innerHTML = "";
+      if (idx < 0) return;
+      const frag = document.createDocumentFragment();
+      for (const c of lyricLines[idx].chars) {
+        const span = document.createElement("span");
+        span.className = "char unsung";
+        span.textContent = c.text;
+        frag.appendChild(span);
+      }
+      el.lyrics.appendChild(frag);
+      // retrigger the fade-in animation on line change
+      el.lyrics.classList.remove("line-enter");
+      void el.lyrics.offsetWidth; // force reflow so the animation restarts
+      el.lyrics.classList.add("line-enter");
+    }
+
+    // Render the active lyric line for time t. Sung chars settle into a faded
+    // accent color; the current char is filled by a smooth left-to-right
+    // gradient wipe tracking its exact sub-timing; unsung chars stay blurred.
+    // Cheap per frame: the DOM is rebuilt only when the line index changes.
+    function renderLyrics(t) {
+      if (!lyricLines.length) return;
+      const idx = pickLineIndex(t);
+      if (idx !== curLineIdx) {
+        buildLineDOM(idx);
+        curLineIdx = idx;
+      }
+      if (idx < 0) return;
+      const chars = lyricLines[idx].chars;
+      const lineEnd = lyricLines[idx].end;
+      const spans = el.lyrics.children;
+      for (let i = 0; i < chars.length; i++) {
+        const span = spans[i];
+        if (!span) continue;
+        const start = chars[i].t;
+        const end = (i + 1 < chars.length) ? chars[i + 1].t : lineEnd;
+        if (t >= end) {
+          if (span.className !== "char sung") span.className = "char sung";
+          if (span.style.backgroundImage) span.style.backgroundImage = "";
+        } else if (t >= start) {
+          if (span.className !== "char cur") span.className = "char cur";
+          // smooth karaoke wipe: fill the glyph left→right by sub-char progress
+          const p = Math.max(0, Math.min(1, (t - start) / Math.max(end - start, 1e-3)));
+          const pct = (p * 100).toFixed(1);
+          span.style.backgroundImage =
+            "linear-gradient(90deg, var(--lyric-fill) " + pct + "%, var(--lyric-idle) " + pct + "%)";
+        } else {
+          if (span.className !== "char unsung") span.className = "char unsung";
+          if (span.style.backgroundImage) span.style.backgroundImage = "";
+        }
+      }
+    }
+
     // ---------- 5. Visualization + progress RAF loop ----------
     const ctx = el.canvas.getContext("2d");
     let smoothLevel = 0;
@@ -845,40 +955,72 @@
       return Math.sqrt(sum / buf.length);
     }
 
-    function draw() {
-      const w = el.canvas.clientWidth || 504;
-      const h = el.canvas.clientHeight || 90;
-      ctx.clearRect(0, 0, w, h);
+    // Three translucent wave layers (far → near) build a sense of depth. Each
+    // layer sums two sines at different rates for an organic, non-repeating
+    // swell; nearer layers ride higher on the music's energy and carry foam.
+    const waveLayers = [
+      { freq: 1.7, freq2: 0.9, speed: 0.35, speed2: -0.22, phase: 0.0, baseAmp: 0.09, energyAmp: 0.8, yBase: 0.46, grad: ["rgba(206, 234, 247, 0.40)", "rgba(150, 199, 228, 0.22)"] },
+      { freq: 2.5, freq2: 1.4, speed: 0.62, speed2: 0.34, phase: 1.4, baseAmp: 0.11, energyAmp: 1.3, yBase: 0.58, grad: ["rgba(96, 178, 222, 0.48)", "rgba(40, 120, 175, 0.55)"] },
+      { freq: 3.7, freq2: 2.2, speed: 1.05, speed2: -0.7, phase: 2.7, baseAmp: 0.10, energyAmp: 1.9, yBase: 0.70, grad: ["rgba(130, 206, 238, 0.55)", "rgba(27, 108, 168, 0.88)"], foam: true },
+    ];
 
-      // energy -> smoothed level (exponential moving average)
-      const rms = computeRMS();
-      smoothLevel = smoothLevel * 0.82 + rms * 0.18;
-      const base = 0.06; // baseline so idle still shows a gentle wave
-      const amp = Math.min(base + smoothLevel * 2.4, 1);
+    function waveY(cfg, nx, time, amp, mid) {
+      const TAU = Math.PI * 2;
+      const s = Math.sin(nx * TAU * cfg.freq + time * cfg.speed + cfg.phase) * 0.6
+              + Math.sin(nx * TAU * cfg.freq2 + time * cfg.speed2 + cfg.phase * 1.7) * 0.4;
+      return mid - s * amp;
+    }
 
-      // simple wave driven by energy
+    function drawWaveLayer(cfg, energy, time, w, h) {
+      const amp = Math.min(cfg.baseAmp + energy * cfg.energyAmp, 0.55) * h;
+      const mid = cfg.yBase * h;
       ctx.beginPath();
-      const mid = h * 0.6;
-      const t = Tone.now();
-      for (let x = 0; x <= w; x += 4) {
-        const phase = (x / w) * Math.PI * 4 + t * 2.2;
-        const y = mid - Math.sin(phase) * amp * (h * 0.32);
-        if (x === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+      for (let x = 0; x <= w; x += 3) {
+        const y = waveY(cfg, x / w, time, amp, mid);
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
       ctx.lineTo(w, h);
       ctx.lineTo(0, h);
       ctx.closePath();
-      const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, "rgba(75, 163, 211, 0.55)");
-      grad.addColorStop(1, "rgba(27, 108, 168, 0.85)");
+      const grad = ctx.createLinearGradient(0, mid - amp, 0, h);
+      grad.addColorStop(0, cfg.grad[0]);
+      grad.addColorStop(1, cfg.grad[1]);
       ctx.fillStyle = grad;
       ctx.fill();
+
+      // a thin, brightening crest of foam on the nearest layer
+      if (cfg.foam) {
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 3) {
+          const y = waveY(cfg, x / w, time, amp, mid);
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = "rgba(255, 255, 255, " + (0.25 + energy * 0.5).toFixed(3) + ")";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+
+    function draw() {
+      const w = el.canvas.clientWidth || 504;
+      const h = el.canvas.clientHeight || 120;
+      ctx.clearRect(0, 0, w, h);
+
+      // energy -> smoothed level (exponential moving average), mildly
+      // compressed so quiet passages still show life.
+      const rms = computeRMS();
+      smoothLevel = smoothLevel * 0.85 + rms * 0.15;
+      const energy = Math.min(Math.pow(smoothLevel, 0.85) * 2.2, 1);
+
+      // performance.now keeps the swell flowing even before audio starts
+      const time = performance.now() * 0.001;
+      for (const layer of waveLayers) drawWaveLayer(layer, energy, time, w, h);
 
       requestAnimationFrame(draw);
     }
 
     function progressLoop() {
+      renderLyrics(Tone.Transport.seconds); // karaoke lyrics follow the transport (play/pause/seek/stop)
       if (audioReady && !isSeeking) {
         const secs = Tone.Transport.seconds;
         if (isPlaying && totalDuration > 0 && secs >= totalDuration) {
@@ -897,6 +1039,7 @@
     requestAnimationFrame(draw);
     requestAnimationFrame(progressLoop);
     loadMelody();
+    loadLyrics();
   </script>
 </body>
 </html>
