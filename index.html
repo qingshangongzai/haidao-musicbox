@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>海岛八音盒 · 播放 Demo</title>
+  <script src="https://unpkg.com/tone@14.8.49/build/Tone.js"></script>
+  <style>
+    :root {
+      --bg-top: #7ec8e3;
+      --bg-bottom: #e8f7fb;
+      --accent: #1b6ca8;
+      --accent-soft: #4ba3d3;
+      --text: #0d3b57;
+      --panel: rgba(255, 255, 255, 0.72);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: var(--panel);
+      backdrop-filter: blur(6px);
+      border-radius: 20px;
+      box-shadow: 0 12px 40px rgba(27, 108, 168, 0.18);
+      padding: 24px 28px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .logo {
+      display: block;
+      width: 100%;
+      max-width: 220px;
+      height: auto;
+      margin-bottom: 12px;
+      filter: drop-shadow(0 2px 6px rgba(27, 108, 168, 0.25));
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+      letter-spacing: 1px;
+      width: 100%;
+    }
+
+    .subtitle {
+      margin: 0 0 18px;
+      font-size: 13px;
+      color: var(--accent);
+      opacity: 0.85;
+      width: 100%;
+    }
+
+    .meta-grid, canvas, .progress-row, .controls, .panel, .status {
+      width: 100%;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px 16px;
+      font-size: 13px;
+      background: rgba(255, 255, 255, 0.5);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+    }
+
+    .meta-grid .label { color: var(--accent); opacity: 0.8; }
+    .meta-grid .value { font-weight: 600; text-align: right; }
+
+    canvas {
+      width: 100%;
+      height: 90px;
+      display: block;
+      border-radius: 12px;
+      background: rgba(27, 108, 168, 0.08);
+      margin-bottom: 18px;
+    }
+
+    .progress-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      margin-bottom: 18px;
+    }
+
+    .progress-track {
+      position: relative;
+      flex: 1;
+      height: 22px;
+      border-radius: 999px;
+      background: rgba(27, 108, 168, 0.12);
+      cursor: pointer;
+    }
+
+    .progress-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #7ec8e3, var(--accent-soft));
+      pointer-events: none;
+    }
+
+    .progress-knob {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      width: 28px;
+      height: auto;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      filter: drop-shadow(0 1px 3px rgba(27, 108, 168, 0.2));
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 15px;
+      padding: 12px 26px;
+      transition: transform 0.08s ease, background 0.2s ease, opacity 0.2s ease;
+    }
+
+    button:hover:not(:disabled) { background: var(--accent-soft); }
+    button:active:not(:disabled) { transform: scale(0.96); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--accent);
+      border: 1.5px solid var(--accent);
+      padding: 10px 18px;
+    }
+    .btn-secondary:hover:not(:disabled) { background: rgba(27, 108, 168, 0.08); color: var(--accent); }
+
+    .panel {
+      margin-top: 18px;
+      background: rgba(255, 255, 255, 0.5);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 13px;
+    }
+    .layers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+    .layer {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .layer input { accent-color: var(--accent); width: 15px; height: 15px; }
+
+    .status {
+      margin-top: 16px;
+      min-height: 18px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--accent);
+    }
+
+    .status.error { color: #c0392b; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <img class="logo" src="./src/assets/title-logo.svg" alt="航向你的海岛 · My Course To Your Island" />
+
+    <div class="meta-grid" id="metaGrid">
+      <span class="label">BPM</span><span class="value" id="mBpm">-</span>
+      <span class="label">拍号</span><span class="value" id="mTime">-</span>
+      <span class="label">总时长</span><span class="value" id="mDuration">-</span>
+      <span class="label">音符数</span><span class="value" id="mNotes">-</span>
+      <span class="label">音轨来源</span><span class="value" id="mSource">-</span>
+    </div>
+
+    <canvas id="viz" width="504" height="90"></canvas>
+
+    <div class="progress-row">
+      <span id="curTime">0:00</span>
+      <div class="progress-track" id="track">
+        <div class="progress-fill" id="fill"></div>
+        <img class="progress-knob" id="knob" src="./src/assets/sailboat.svg" alt="帆船" />
+      </div>
+      <span id="totTime">0:00</span>
+    </div>
+
+    <div class="controls">
+      <button id="playBtn" disabled>▶ 播放</button>
+      <button id="stopBtn" class="btn-secondary" disabled>■ 停止</button>
+    </div>
+
+    <div class="panel">
+      <div class="layers">
+        <label class="layer"><input type="checkbox" id="layerMusicbox" checked> 八音盒</label>
+        <label class="layer"><input type="checkbox" id="layerPiano" checked> 钢琴</label>
+        <label class="layer"><input type="checkbox" id="layerGuitar" checked> 吉他</label>
+        <label class="layer"><input type="checkbox" id="layerBacking" checked> 原曲伴奏</label>
+        <label class="layer"><input type="checkbox" id="layerAccomp" checked> 合成伴奏</label>
+      </div>
+    </div>
+
+    <div class="status" id="status">正在加载旋律数据…</div>
+  </main>
+
+  <script>
+    "use strict";
+
+    // ---------- DOM ----------
+    const el = {
+      bpm: document.getElementById("mBpm"),
+      time: document.getElementById("mTime"),
+      duration: document.getElementById("mDuration"),
+      notes: document.getElementById("mNotes"),
+      source: document.getElementById("mSource"),
+      canvas: document.getElementById("viz"),
+      curTime: document.getElementById("curTime"),
+      totTime: document.getElementById("totTime"),
+      track: document.getElementById("track"),
+      fill: document.getElementById("fill"),
+      knob: document.getElementById("knob"),
+      playBtn: document.getElementById("playBtn"),
+      stopBtn: document.getElementById("stopBtn"),
+      status: document.getElementById("status"),
+      layerMusicbox: document.getElementById("layerMusicbox"),
+      layerPiano: document.getElementById("layerPiano"),
+      layerGuitar: document.getElementById("layerGuitar"),
+      layerBacking: document.getElementById("layerBacking"),
+      layerAccomp: document.getElementById("layerAccomp"),
+    };
+
+    // ---------- State ----------
+    let melody = null;         // parsed melody.json
+    let accompNotes = [];      // parsed accompaniment array
+    let melodyDuration = 0;    // meta.durationSeconds
+    let totalDuration = 0;     // effective timeline length (max of melody+offset, backing)
+    let synth = null;          // Tone.Sampler or Tone.PolySynth (music box)
+    let pianoSynth = null;     // Tone.PolySynth (piano)
+    let guitarSynth = null;    // Tone.PolySynth (guitar)
+    let accompSynth = null;   // Tone.Sampler (accompaniment: piano timbre)
+    let accompVolumeDb = -9;   // accompaniment bed volume (from meta.accompSynth)
+    let accompSoloDb = -3;     // boosted volume in instrumental sections (intro/interludes/outro)
+    let player = null;         // Tone.Player (original backing mp3)
+    let output = null;         // Tone.Limiter -> destination (mix safety)
+    let analyser = null;       // Tone.Analyser
+    let part = null;           // Tone.Part (music box melody)
+    let pianoPart = null;      // Tone.Part (piano melody)
+    let guitarPart = null;     // Tone.Part (guitar melody)
+    let accompPart = null;     // Tone.Part (accompaniment)
+    let backingUrl = null;     // encoded url of backing mp3
+    let backingLoaded = false; // player buffer ready
+    let backingDuration = 0;   // player.buffer.duration
+    let melodyOffset = 0;      // seconds the melody (and synth accomp) is delayed vs backing
+    let backingStretch = 1;    // melody time-scale to match the recording tempo
+    let audioReady = false;    // Tone.start() done + graph built
+    let isPlaying = false;
+    let isSeeking = false;
+
+    // layer enable flags (mirror the checkboxes)
+    const layers = { musicbox: true, piano: true, guitar: true, backing: true, accomp: true };
+
+    // ── Arrangement: which instrument plays which section ──────────────
+    // Each entry: { start (seconds), instruments: ["musicbox", "piano", "guitar"] }
+    // Sections cover the raw melody timeline (pre-offset). The buildParts
+    // function filters notes per instrument based on these rules.
+    const arrangement = [
+      // Intro: music box alone — opens with signature charm
+      { start: 0,    instruments: ["musicbox"] },
+      // Verse 1a: piano takes over, warm and mellow
+      { start: 13.9, instruments: ["piano"] },
+      // Verse 1b: piano + guitar support, no music box
+      { start: 29.1, instruments: ["piano", "guitar"] },
+      // Chorus 1: music box + piano + guitar, full energy
+      { start: 43.0, instruments: ["musicbox", "piano", "guitar"] },
+      // Verse 2: piano leads again
+      { start: 101.8, instruments: ["piano"] },
+      // Chorus 2: music box + guitar, energetic
+      { start: 115.7, instruments: ["musicbox", "guitar"] },
+      // Bridge: music box solo, intimate
+      { start: 188.6, instruments: ["musicbox"] },
+      // Outro: piano winds down gently
+      { start: 203.2, instruments: ["piano"] },
+      // Finale: all three together — only here for the grand finish
+      { start: 221.4, instruments: ["musicbox", "piano", "guitar"] },
+    ];
+
+    function instrumentActiveAt(instrument, rawTime) {
+      // Find the arrangement section that covers rawTime and check
+      // whether the given instrument is listed there.
+      for (let i = arrangement.length - 1; i >= 0; i--) {
+        if (rawTime >= arrangement[i].start) {
+          return arrangement[i].instruments.includes(instrument);
+        }
+      }
+      return false;
+    }
+
+    function releaseAllSynths() {
+      if (synth) synth.releaseAll();
+      if (pianoSynth) pianoSynth.releaseAll();
+      if (guitarSynth) guitarSynth.releaseAll();
+      if (accompSynth) accompSynth.releaseAll();
+    }
+
+    // The melody is always delayed by melodyOffset so the intro silence is
+    // preserved regardless of whether the backing track layer is enabled.
+    function currentOffset() {
+      return melodyOffset;
+    }
+
+    // ---------- Helpers ----------
+    function formatTime(sec) {
+      if (!isFinite(sec) || sec < 0) sec = 0;
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return m + ":" + String(s).padStart(2, "0");
+    }
+
+    function setStatus(msg, isError) {
+      el.status.textContent = msg;
+      el.status.classList.toggle("error", !!isError);
+    }
+
+    // ---------- 1. Load & display melody.json ----------
+    async function loadMelody() {
+      try {
+        const res = await fetch("./src/data/melody.json", { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+
+        if (!data || !data.meta || !Array.isArray(data.notes)) {
+          throw new Error("JSON 结构不合法：缺少 meta 或 notes");
+        }
+        melody = data;
+        accompNotes = Array.isArray(data.accompaniment) ? data.accompaniment : [];
+        // If melody.json has no embedded accompaniment, load from separate file
+        if (!accompNotes.length) {
+          try {
+            const accRes = await fetch("./src/data/accompaniment.json", { cache: "no-store" });
+            if (accRes.ok) { accompNotes = await accRes.json(); }
+          } catch (_) { /* optional */ }
+        }
+        melodyDuration = Number(data.meta.durationSeconds) || 0;
+        backingStretch = Number(data.meta.backingStretch) || 1;
+        melodyOffset = Number(data.meta.backingOffset) || 0;
+        recomputeDuration();
+
+        // Display meta
+        el.bpm.textContent = data.meta.bpm ?? "-";
+        el.time.textContent = data.meta.timeSignature || "-";
+        el.notes.textContent = data.notes.length + " 主旋律" + (accompNotes.length ? " + " + accompNotes.length + " 伴奏" : "");
+        el.source.textContent = data.meta.trackSource || "-";
+
+        el.playBtn.disabled = false;
+        setStatus("旋律数据已识别，主旋律 " + data.notes.length + " 音符。点击播放开始验证。");
+
+        // Preload the original backing track (if referenced) so its duration
+        // is known before playback and first-play latency stays low.
+        if (data.meta.backingTrack) {
+          backingUrl = "./" + encodeURI(data.meta.backingTrack);
+          setupBackingPlayer(data.meta);
+        }
+      } catch (err) {
+        console.error(err);
+        setStatus("melody.json 加载或解析失败：" + err.message + "（请通过本地 HTTP 服务器打开本页面）", true);
+      }
+    }
+
+    function recomputeDuration() {
+      // Show the actual musical length: backing duration when available,
+      // otherwise melody-only duration. The offset is internal scheduling,
+      // not part of the song length.
+      totalDuration = backingLoaded ? backingDuration : melodyDuration * backingStretch;
+      el.duration.textContent = formatTime(totalDuration) + "  (" + totalDuration.toFixed(1) + "s)";
+      el.totTime.textContent = formatTime(totalDuration);
+    }
+
+    function setupBackingPlayer(meta) {
+      setStatus("正在预加载原曲伴奏(mp3)…");
+      player = new Tone.Player({
+        url: backingUrl,
+        onload: () => {
+          backingLoaded = true;
+          backingDuration = player.buffer.duration;
+          recomputeDuration();
+          setStatus("已就绪：主旋律 + 原曲伴奏(mp3, " + backingDuration.toFixed(1) + "s)。人声轨互相关自动对齐。");
+        },
+        onerror: (e) => {
+          console.error(e);
+          player = null;
+          layers.backing = false;
+          el.layerBacking.checked = false;
+          el.layerBacking.disabled = true;
+          setStatus("原曲伴奏加载失败，将仅播放合成音。", true);
+        },
+      });
+      const volDb = Number(meta.backingVolumeDb);
+      if (isFinite(volDb)) player.volume.value = volDb;
+    }
+
+    // ---------- 2. Build audio graph (lazy, on first play) ----------
+    async function ensureAudio() {
+      if (audioReady) return;
+      await Tone.start(); // unlock AudioContext via user gesture
+
+      const synthCfg = (melody.meta.synth) || {};
+      const attack = Number(synthCfg.attack) || 0.005;
+      const release = Number(synthCfg.release) || 1.2;
+
+      // Use real music-box samples when available; fall back to FM synthesis.
+      const sampleUrls = synthCfg.sampleUrls;
+      if (sampleUrls && Object.keys(sampleUrls).length > 0) {
+        const urls = {};
+        for (const [note, path] of Object.entries(sampleUrls)) {
+          urls[note] = "./" + encodeURI(path);
+        }
+        synth = new Tone.Sampler({
+          urls: urls,
+          attack: attack,
+          release: release,
+          curve: "exponential",
+          onload: () => {
+            console.log("Music-box samples loaded:", Object.keys(urls));
+          },
+        });
+      } else {
+        // FM synthesis fallback: bright bell-like timbre
+        synth = new Tone.PolySynth(Tone.FMSynth, {
+          harmonicity: 3.5,
+          modulationIndex: 18,
+          oscillator: { type: "sine" },
+          envelope: { attack: attack, decay: 0.3, sustain: 0, release: release },
+          modulation: { type: "square" },
+          modulationEnvelope: { attack: 0.001, decay: 0.18, sustain: 0, release: 0.2 },
+        });
+      }
+      synth.volume.value = 0;
+
+      analyser = new Tone.Analyser("waveform", 256);
+      output = new Tone.Limiter(-2).toDestination(); // mix-bus safety against clipping
+      analyser.connect(output);
+
+      // Chain: synth -> analyser -> limiter -> destination
+      synth.connect(analyser);
+
+      // Piano: use physically-modeled samples when available; fall back to
+      // triangle-wave poly synth.
+      const pianoCfg = (melody.meta.pianoSynth) || {};
+      const pianoAttack = Number(pianoCfg.attack) || 0.001;
+      const pianoRelease = Number(pianoCfg.release) || 0.6;
+      const pianoUrls = pianoCfg.sampleUrls;
+      if (pianoUrls && Object.keys(pianoUrls).length > 0) {
+        const urls = {};
+        for (const [note, path] of Object.entries(pianoUrls)) {
+          urls[note] = "./" + encodeURI(path);
+        }
+        pianoSynth = new Tone.Sampler({
+          urls: urls,
+          attack: pianoAttack,
+          release: pianoRelease,
+          curve: "exponential",
+          onload: () => {
+            console.log("Piano samples loaded:", Object.keys(urls));
+          },
+        });
+      } else {
+        pianoSynth = new Tone.PolySynth(Tone.Synth, {
+          oscillator: { type: "triangle" },
+          envelope: { attack: 0.008, decay: 0.8, sustain: 0.3, release: 1.5 },
+        });
+      }
+      pianoSynth.volume.value = -Infinity;
+      pianoSynth.connect(analyser);
+
+      // Guitar: nylon-string plucked timbre via additive synthesis samples.
+      const guitarCfg = (melody.meta.guitarSynth) || {};
+      const guitarAttack = Number(guitarCfg.attack) || 0.005;
+      const guitarRelease = Number(guitarCfg.release) || 0.8;
+      const guitarUrls = guitarCfg.sampleUrls;
+      if (guitarUrls && Object.keys(guitarUrls).length > 0) {
+        const urls = {};
+        for (const [note, path] of Object.entries(guitarUrls)) {
+          urls[note] = "./" + encodeURI(path);
+        }
+        guitarSynth = new Tone.Sampler({
+          urls: urls,
+          attack: guitarAttack,
+          release: guitarRelease,
+          curve: "exponential",
+          onload: () => {
+            console.log("Guitar samples loaded:", Object.keys(urls));
+          },
+        });
+      } else {
+        guitarSynth = new Tone.PolySynth(Tone.FMSynth, {
+          harmonicity: 1.5,
+          modulationIndex: 2.5,
+          oscillator: { type: "triangle" },
+          envelope: { attack: 0.005, decay: 0.7, sustain: 0.08, release: 1.0 },
+          modulation: { type: "sine" },
+          modulationEnvelope: { attack: 0.002, decay: 0.35, sustain: 0, release: 0.3 },
+        });
+      }
+      guitarSynth.volume.value = -Infinity;
+      guitarSynth.connect(analyser);
+
+      // Accompaniment: reuse the piano timbre (dedicated Sampler) so the
+      // synthesized backing matches the lead instruments. Falls back to a
+      // soft FM timbre if the accompSynth sample config is unavailable.
+      if (accompNotes.length) {
+        const accompCfg = (melody.meta.accompSynth) || {};
+        accompVolumeDb = isFinite(Number(accompCfg.volumeDb)) ? Number(accompCfg.volumeDb) : -9;
+        accompSoloDb = isFinite(Number(accompCfg.soloVolumeDb)) ? Number(accompCfg.soloVolumeDb) : -3;
+        const accompUrls = accompCfg.sampleUrls;
+        if (accompUrls && Object.keys(accompUrls).length > 0) {
+          const urls = {};
+          for (const [note, path] of Object.entries(accompUrls)) {
+            urls[note] = "./" + encodeURI(path);
+          }
+          accompSynth = new Tone.Sampler({
+            urls: urls,
+            attack: Number(accompCfg.attack) || 0.002,
+            release: Number(accompCfg.release) || 0.8,
+            curve: "exponential",
+            onload: () => { console.log("Accompaniment (piano) samples loaded:", Object.keys(urls)); },
+          });
+        } else {
+          accompSynth = new Tone.PolySynth(Tone.FMSynth, {
+            harmonicity: 2.5,
+            modulationIndex: 10,
+            oscillator: { type: "sine" },
+            envelope: { attack: 0.003, decay: 0.5, sustain: 0, release: 1.2 },
+            modulation: { type: "triangle" },
+            modulationEnvelope: { attack: 0.002, decay: 0.25, sustain: 0, release: 0.2 },
+          });
+        }
+        accompSynth.volume.value = accompVolumeDb;
+        accompSynth.connect(analyser);
+      }
+
+      // Original backing track: sync to Transport so it follows play/pause/seek.
+      if (player) {
+        player.connect(analyser);
+        await Tone.loaded();          // ensure the mp3 buffer is decoded
+        player.sync().start(0);       // backing anchored at transport 0
+      }
+
+      buildParts();
+      applyLayers();
+      audioReady = true;
+    }
+
+    function buildParts() {
+      const off = currentOffset();
+      const sc = backingStretch;
+
+      // Filter raw melody notes per instrument based on arrangement.
+      // Piano and guitar are slightly delayed (ms) to create natural
+      // layering — like real players breathing behind the beat.
+      const pianoLag = 0.025;    // 25ms behind music box
+      const guitarLag = 0.050;   // 50ms behind music box
+
+      const musicboxNotes = melody.notes
+        .filter((n) => instrumentActiveAt("musicbox", n.time))
+        .map((n) => [n.time * sc + off, n]);
+      const pianoNotes = melody.notes
+        .filter((n) => instrumentActiveAt("piano", n.time))
+        .map((n) => [n.time * sc + off + pianoLag, n]);
+      const guitarNotes = melody.notes
+        .filter((n) => instrumentActiveAt("guitar", n.time))
+        .map((n) => [n.time * sc + off + guitarLag, n]);
+
+      if (part) { part.dispose(); }
+      if (musicboxNotes.length) {
+        part = new Tone.Part((time, note) => {
+          synth.triggerAttackRelease(note.name, note.duration * sc, time, note.velocity);
+        }, musicboxNotes);
+        part.start(0);
+      }
+
+      if (pianoPart) { pianoPart.dispose(); }
+      if (pianoNotes.length) {
+        pianoPart = new Tone.Part((time, note) => {
+          pianoSynth.triggerAttackRelease(note.name, note.duration * sc, time, note.velocity);
+        }, pianoNotes);
+        pianoPart.start(0);
+      }
+
+      if (guitarPart) { guitarPart.dispose(); }
+      if (guitarNotes.length) {
+        guitarPart = new Tone.Part((time, note) => {
+          guitarSynth.triggerAttackRelease(note.name, note.duration * sc, time, note.velocity);
+        }, guitarNotes);
+        guitarPart.start(0);
+      }
+
+      // Schedule fade-in ramps when instruments enter a new section.
+      // The ramp fires 50ms BEFORE the section boundary so the volume
+      // reset to silence wins the race against the first note trigger.
+      Tone.Transport.clear();  // clear any stale scheduled events from previous build
+      const fadeSec = 2.0;
+      const preLag = 0.05;     // 50ms head-start
+      let prevPiano = false, prevGuitar = false;
+      for (const sec of arrangement) {
+        const t = sec.start * sc + off;
+        if (t < 0) continue;
+
+        const hasPiano = sec.instruments.includes("piano");
+        const hasGuitar = sec.instruments.includes("guitar");
+
+        if (hasPiano && !prevPiano) {
+          const rampStart = Math.max(0, t - preLag);
+          Tone.Transport.schedule(() => {
+            if (!layers.piano) return;
+            pianoSynth.volume.value = -Infinity;
+            pianoSynth.volume.rampTo(-2, fadeSec);
+          }, rampStart);
+        }
+        if (hasGuitar && !prevGuitar) {
+          const rampStart = Math.max(0, t - preLag);
+          Tone.Transport.schedule(() => {
+            if (!layers.guitar) return;
+            guitarSynth.volume.value = -Infinity;
+            guitarSynth.volume.rampTo(-4, fadeSec);
+          }, rampStart);
+        }
+
+        prevPiano = hasPiano;
+        prevGuitar = hasGuitar;
+      }
+
+      if (accompPart) { accompPart.dispose(); }
+      if (accompSynth && accompNotes.length) {
+        // Accompaniment plays from t=0 (no offset) so it fills the intro.
+        accompPart = new Tone.Part((time, note) => {
+          accompSynth.triggerAttackRelease(note.name, note.duration * sc, time, note.velocity);
+        }, accompNotes.map((n) => [n.time * sc, n]));
+        accompPart.start(0);
+      }
+    }
+
+    // ── Accompaniment dynamics ────────────────────────────────────
+    // Instrumental sections (no vocal melody): boost the accompaniment so the
+    // intro / interludes / outro carry the piece; drop back under the vocals.
+    const instrumentalSections = [
+      [0, 16.4],       // intro
+      [104.7, 118.3],  // interlude 1
+      [180.0, 205.1],  // interlude 2
+      [269.6, 285.0],  // outro
+    ];
+    let accompZone = null; // true = instrumental (boosted), false = under vocals
+
+    function inInstrumental(t) {
+      for (const [s, e] of instrumentalSections) if (t >= s && t < e) return true;
+      return false;
+    }
+
+    // Ramp the accompaniment to the level for the current transport position.
+    // `force` sets it immediately (e.g. on layer toggle); otherwise it only
+    // ramps when the zone actually changes, so it's cheap to call per frame
+    // and stays correct after a seek.
+    function refreshAccompVolume(force) {
+      if (!accompSynth) return;
+      if (!layers.accomp) { accompSynth.volume.value = -Infinity; accompZone = null; return; }
+      const zone = inInstrumental(Tone.Transport.seconds);
+      if (!force && zone === accompZone) return;
+      accompZone = zone;
+      const target = zone ? accompSoloDb : accompVolumeDb;
+      if (force) accompSynth.volume.value = target;
+      else accompSynth.volume.rampTo(target, 0.7);
+    }
+
+    function applyLayers() {
+      if (synth) synth.volume.value = layers.musicbox ? 0 : -Infinity;
+      // Piano & guitar: only force mute when disabled; when enabled,
+      // section-entry ramps (scheduled in buildParts) handle the volume.
+      if (pianoSynth) pianoSynth.volume.value = layers.piano ? -2 : -Infinity;
+      if (guitarSynth) guitarSynth.volume.value = layers.guitar ? -4 : -Infinity;
+      refreshAccompVolume(true);  // accomp: zone-aware level (boosted in instrumental sections)
+      if (player) player.volume.value = layers.backing ? -15 : -Infinity;
+      console.log("layers:", JSON.stringify(layers),
+        "| musicbox vol:", synth ? synth.volume.value : "N/A",
+        "| piano vol:", pianoSynth ? pianoSynth.volume.value : "N/A",
+        "| guitar vol:", guitarSynth ? guitarSynth.volume.value : "N/A",
+        "| accomp vol:", accompSynth ? accompSynth.volume.value : "N/A",
+        "| backing vol:", player ? player.volume.value : "N/A");
+    }
+
+    // ---------- 3. Transport / playback control ----------
+    async function play() {
+      try {
+        await ensureAudio();
+      } catch (err) {
+        console.error(err);
+        setStatus("音频初始化失败：" + err.message, true);
+        return;
+      }
+      Tone.Transport.start();
+      isPlaying = true;
+      el.playBtn.textContent = "⏸ 暂停";
+      el.stopBtn.disabled = false;
+      setStatus("播放中…");
+    }
+
+    function pause() {
+      Tone.Transport.pause();
+      isPlaying = false;
+      el.playBtn.textContent = "▶ 播放";
+      setStatus("已暂停（保留进度）。");
+    }
+
+    function stop() {
+      Tone.Transport.stop();
+      Tone.Transport.seconds = 0;
+      releaseAllSynths();
+      isPlaying = false;
+      el.playBtn.textContent = "▶ 播放";
+      el.stopBtn.disabled = true;
+      updateProgressUI(0);
+      setStatus("已停止，进度归零。");
+    }
+
+    function togglePlay() {
+      if (isPlaying) pause();
+      else play();
+    }
+
+    // Reached the end -> stop and reset
+    function handleEnded() {
+      Tone.Transport.stop();
+      Tone.Transport.seconds = 0;
+      releaseAllSynths();
+      isPlaying = false;
+      el.playBtn.textContent = "▶ 播放";
+      el.stopBtn.disabled = true;
+      updateProgressUI(0);
+      setStatus("播放结束。");
+    }
+
+    // ---------- 4. Progress bar + seek ----------
+    function updateProgressUI(seconds) {
+      const ratio = totalDuration > 0 ? Math.min(seconds / totalDuration, 1) : 0;
+      const pct = (ratio * 100).toFixed(2) + "%";
+      el.fill.style.width = pct;
+      el.knob.style.left = pct;
+      el.curTime.textContent = formatTime(seconds);
+    }
+
+    function seekFromEvent(evt) {
+      const rect = el.track.getBoundingClientRect();
+      const clientX = (evt.touches && evt.touches[0]) ? evt.touches[0].clientX : evt.clientX;
+      let ratio = (clientX - rect.left) / rect.width;
+      ratio = Math.max(0, Math.min(1, ratio));
+      const target = ratio * totalDuration;
+      if (audioReady) {
+        // Tone.Part + Transport re-schedule future notes automatically after seek
+        Tone.Transport.seconds = target;
+        releaseAllSynths(); // silence notes ringing across the jump
+      }
+      updateProgressUI(target);
+    }
+
+    el.track.addEventListener("mousedown", (e) => {
+      isSeeking = true;
+      seekFromEvent(e);
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (isSeeking) seekFromEvent(e);
+    });
+    window.addEventListener("mouseup", () => { isSeeking = false; });
+
+    // touch support
+    el.track.addEventListener("touchstart", (e) => { isSeeking = true; seekFromEvent(e); }, { passive: true });
+    el.track.addEventListener("touchmove", (e) => { if (isSeeking) seekFromEvent(e); }, { passive: true });
+    el.track.addEventListener("touchend", () => { isSeeking = false; });
+
+    el.playBtn.addEventListener("click", togglePlay);
+    el.stopBtn.addEventListener("click", stop);
+
+    // ---------- 4b. Layer toggles ----------
+    el.layerMusicbox.addEventListener("change", () => { layers.musicbox = el.layerMusicbox.checked; applyLayers(); });
+    el.layerPiano.addEventListener("change", () => { layers.piano = el.layerPiano.checked; applyLayers(); });
+    el.layerGuitar.addEventListener("change", () => { layers.guitar = el.layerGuitar.checked; applyLayers(); });
+    el.layerBacking.addEventListener("change", () => {
+      layers.backing = el.layerBacking.checked;
+      applyLayers();
+      recomputeDuration();
+    });
+    el.layerAccomp.addEventListener("change", () => { layers.accomp = el.layerAccomp.checked; applyLayers(); });
+
+    // ---------- 5. Visualization + progress RAF loop ----------
+    const ctx = el.canvas.getContext("2d");
+    let smoothLevel = 0;
+
+    function setupCanvasDPR() {
+      const dpr = window.devicePixelRatio || 1;
+      const cssW = el.canvas.clientWidth || 504;
+      const cssH = el.canvas.clientHeight || 90;
+      el.canvas.width = Math.round(cssW * dpr);
+      el.canvas.height = Math.round(cssH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function computeRMS() {
+      if (!analyser) return 0;
+      const buf = analyser.getValue(); // Float32Array in [-1, 1] for waveform
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+      return Math.sqrt(sum / buf.length);
+    }
+
+    function draw() {
+      const w = el.canvas.clientWidth || 504;
+      const h = el.canvas.clientHeight || 90;
+      ctx.clearRect(0, 0, w, h);
+
+      // energy -> smoothed level (exponential moving average)
+      const rms = computeRMS();
+      smoothLevel = smoothLevel * 0.82 + rms * 0.18;
+      const base = 0.06; // baseline so idle still shows a gentle wave
+      const amp = Math.min(base + smoothLevel * 2.4, 1);
+
+      // simple wave driven by energy
+      ctx.beginPath();
+      const mid = h * 0.6;
+      const t = Tone.now();
+      for (let x = 0; x <= w; x += 4) {
+        const phase = (x / w) * Math.PI * 4 + t * 2.2;
+        const y = mid - Math.sin(phase) * amp * (h * 0.32);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "rgba(75, 163, 211, 0.55)");
+      grad.addColorStop(1, "rgba(27, 108, 168, 0.85)");
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      requestAnimationFrame(draw);
+    }
+
+    function progressLoop() {
+      if (audioReady && !isSeeking) {
+        const secs = Tone.Transport.seconds;
+        if (isPlaying && totalDuration > 0 && secs >= totalDuration) {
+          handleEnded();
+        } else if (isPlaying) {
+          updateProgressUI(secs);
+          refreshAccompVolume(false);
+        }
+      }
+      requestAnimationFrame(progressLoop);
+    }
+
+    // ---------- Init ----------
+    window.addEventListener("resize", setupCanvasDPR);
+    setupCanvasDPR();
+    requestAnimationFrame(draw);
+    requestAnimationFrame(progressLoop);
+    loadMelody();
+  </script>
+</body>
+</html>

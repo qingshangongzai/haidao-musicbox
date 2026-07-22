@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 36" width="48" height="36">
+  <!-- 桅杆 -->
+  <line x1="24" y1="2" x2="24" y2="28" stroke="#5c3a2e" stroke-width="2" stroke-linecap="round"/>
+  <!-- 前帆（三角） -->
+  <polygon points="23,5 6,26 23,26" fill="#fafeff" stroke="#b8d8e8" stroke-width="1"/>
+  <!-- 主帆（三角） -->
+  <polygon points="25,4 44,24 25,26" fill="#f4fafd" stroke="#b0d0e0" stroke-width="1"/>
+  <!-- 船身 -->
+  <path d="M2 26 Q24 30 46 26 L44 32 Q24 36 4 32 Z" fill="#7a5230"/>
+  <path d="M5 29 Q24 33 43 29 L42 31 Q24 35 6 31 Z" fill="#9c6d42"/>
+  <!-- 水线 -->
+  <path d="M3 33 Q24 37 45 33" fill="none" stroke="#5ba3c9" stroke-width="1.2" stroke-linecap="round" opacity="0.5"/>
+</svg>
