@@ -34,7 +34,7 @@
       overflow: hidden;
       font-family: "LXGW Yozai", "KaiTi", "STKaiti", "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
       color: var(--text);
-      background: linear-gradient(180deg, #7ec8e3 0%, #a6d9ec 36%, #cdeaf4 47%, #a4d5ea 51%, #82c1e0 64%, #5aa8ce 84%, #3f93c2 100%);
+      background: linear-gradient(180deg, #7ec8e3 0%, #a6d9ec 36%, #cdeaf4 47%, #a4d5ea 51%, #82c1e0 64%, #5aa8ce 72%, #52a4b5 80%, #4a9896 88%, #3f93c2 100%);
     }
 
     /* ── Full-screen layered scene ───────────────────────── */
@@ -51,9 +51,9 @@
     #viz {
       position: fixed;
       left: 0;
-      top: 50%;
+      top: 48%;
       width: 100vw;
-      height: 40vh;
+      height: 44vh;
       z-index: 2;
       display: block;
     }
@@ -328,28 +328,71 @@
       to   { transform: translateX(64px) rotate(2deg); }
     }
 
+    /* ── Shallow-water glow: warm tint bridging deep waves → sandy shore ── */
+    .shore-glow {
+      position: fixed;
+      left: 0;
+      bottom: 20vh;
+      width: 100vw;
+      height: 14vh;
+      z-index: 2;
+      pointer-events: none;
+      background: linear-gradient(180deg,
+        transparent 0%,
+        rgba(100, 170, 178, 0.12) 35%,
+        rgba(190, 185, 175, 0.20) 70%,
+        rgba(225, 200, 185, 0.08) 100%
+      );
+    }
+
     /* ── Foreground beach: sand strip meeting the sea ──────────── */
     .beach {
       position: fixed;
       left: 0;
       bottom: 0;
       width: 100vw;
-      height: 16vh;
-      min-height: 92px;
+      height: 22vh;
+      min-height: 120px;
       z-index: 3;
       pointer-events: none;
-      background: linear-gradient(180deg, #d7b276 0%, #e6c689 36%, #efd6a3 100%);
+      /* wet sand near waterline → dry sand toward bottom, leaning #e3bead */
+      background: linear-gradient(180deg, #c49a84 0%, #d3ad99 14%, #e3bead 30%, #edd3c5 55%, #f6e5db 100%);
+      /* fade the top ~25% to let the wave canvas show through naturally */
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.12) 7%, rgba(0,0,0,0.45) 18%, black 30%, black 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.12) 7%, rgba(0,0,0,0.45) 18%, black 30%, black 100%);
     }
-    /* soft foam waterline along the shoreline edge */
+    /* organic foam waterline — multi-stop gradient instead of flat white */
     .beach::before {
       content: "";
       position: absolute;
       left: -2%;
-      top: -9px;
+      top: -6px;
       width: 104%;
-      height: 18px;
-      background: rgba(255, 255, 255, 0.5);
-      filter: blur(4px);
+      height: 24px;
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.55) 22%,
+        rgba(255, 255, 255, 0.42) 48%,
+        rgba(220, 185, 170, 0.12) 100%
+      );
+      filter: blur(3.8px);
+      animation: foamBreathe 5.5s ease-in-out infinite;
+    }
+    /* wet-sand transition band just below the foam line */
+    .beach::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 3.2vh;
+      background: linear-gradient(180deg, rgba(168, 124, 104, 0.4) 0%, rgba(196, 154, 132, 0.14) 50%, transparent 100%);
+      pointer-events: none;
+    }
+    @keyframes foamBreathe {
+      0%, 100% { opacity: 0.82; }
+      50% { opacity: 1; }
     }
     .strawhat { position: absolute; left: 5%;  bottom: 22%; width: 74px; opacity: .96; }
     .shell { position: absolute; height: auto; }
@@ -357,18 +400,22 @@
     .s2 { left: 30%; bottom: 12%; width: 30px; opacity: .85; transform: rotate(12deg); }
     .s3 { left: 82%; bottom: 28%; width: 42px; opacity: .94; }
     .s4 { left: 92%; bottom: 12%; width: 28px; opacity: .80; transform: rotate(-14deg); }
+    .starfish { position: absolute; height: auto; }
+    .sf1 { left: 48%; bottom: 22%; width: 38px; opacity: .93; transform: rotate(15deg); }
+    .sf2 { left: 66%; bottom: 32%; width: 30px; opacity: .88; transform: rotate(-22deg); }
 
     /* ── Narrow window / mobile: drop side decorations, widen controls ── */
     @media (max-width: 640px) {
-      .island-bg, .boat-bg, .c3, .s3, .s4 { display: none; }
+      .island-bg, .boat-bg, .c3, .s3, .s4, .sf2 { display: none; }
       .controls-zone { max-width: 100%; margin-bottom: 14vh; }
-      #viz { top: 54%; height: 34vh; }
-      .beach { height: 14vh; }
+      #viz { top: 50%; height: 37vh; }
+      .beach { height: 18vh; }
+      .shore-glow { bottom: 16vh; height: 10vh; }
       .lyrics { font-size: 22px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .cloud, .gull, .boat-bg { animation: none; }
+      .cloud, .gull, .boat-bg, .beach::before { animation: none; }
     }
   </style>
 </head>
@@ -395,6 +442,9 @@
   <!-- Core layer: energy-driven waves -->
   <canvas id="viz" width="504" height="90"></canvas>
 
+  <!-- Shallow-water glow: warm transition between waves and shore -->
+  <div class="shore-glow" aria-hidden="true"></div>
+
   <!-- Foreground beach: sand strip with straw hat + shells -->
   <div class="beach" aria-hidden="true">
     <img class="strawhat" src="./src/assets/strawhat.svg" alt="" />
@@ -402,6 +452,8 @@
     <img class="shell s2" src="./src/assets/scallop.svg" alt="" />
     <img class="shell s3" src="./src/assets/scallop.svg" alt="" />
     <img class="shell s4" src="./src/assets/scallop.svg" alt="" />
+    <img class="starfish sf1" src="./src/assets/starfish.svg" alt="" />
+    <img class="starfish sf2" src="./src/assets/starfish.svg" alt="" />
   </div>
 
   <!-- Foreground stage: title, lyrics, bottom control zone -->
@@ -1147,29 +1199,29 @@
 
     // Six translucent wave layers (far -> near) build a sense of depth. Each
     // layer sums two sines at different rates for an organic, non-repeating
-    // swell; nearer layers ride higher on the music's energy and carry foam.
+    // swell; nearer layers ride higher on the music's energy.
     // Palette tracks the background sea gradient and the farthest layer's crest
     // is fully transparent, so the waves melt into the calm sea behind them.
     // Amplitudes are kept gentle for a calm, layered sea.
     const waveLayers = [
       // 远层1：极淡、波峰全透明，从背景静海渐浮现
-      { freq: 1.2, freq2: 0.6, speed: 0.16, speed2: -0.11, phase: 0.5, baseAmp: 0.032, energyAmp: 0.26, yBase: 0.24,
+      { freq: 1.2, freq2: 0.6, speed: 0.16, speed2: -0.11, phase: 0.5, baseAmp: 0.032, energyAmp: 0.14, yBase: 0.24,
         grad: ["rgba(172, 212, 234, 0.0)", "rgba(150, 198, 226, 0.28)"] },
       // 远层2：淡蓝，低频缓浪
-      { freq: 1.5, freq2: 0.85, speed: 0.24, speed2: -0.16, phase: 1.1, baseAmp: 0.04, energyAmp: 0.38, yBase: 0.36,
+      { freq: 1.5, freq2: 0.85, speed: 0.24, speed2: -0.16, phase: 1.1, baseAmp: 0.04, energyAmp: 0.20, yBase: 0.36,
         grad: ["rgba(150, 198, 226, 0.10)", "rgba(126, 184, 218, 0.40)"] },
       // 后层：浅蓝，仍偏透明
-      { freq: 1.9, freq2: 1.05, speed: 0.32, speed2: -0.21, phase: 0.0, baseAmp: 0.045, energyAmp: 0.52, yBase: 0.48,
+      { freq: 1.9, freq2: 1.05, speed: 0.32, speed2: -0.21, phase: 0.0, baseAmp: 0.045, energyAmp: 0.28, yBase: 0.48,
         grad: ["rgba(126, 184, 218, 0.16)", "rgba(100, 168, 208, 0.50)"] },
       // 中层：主视觉重心，中频中蓝
-      { freq: 2.4, freq2: 1.35, speed: 0.5, speed2: 0.3, phase: 1.4, baseAmp: 0.05, energyAmp: 0.66, yBase: 0.60,
+      { freq: 2.4, freq2: 1.35, speed: 0.5, speed2: 0.3, phase: 1.4, baseAmp: 0.05, energyAmp: 0.36, yBase: 0.60,
         grad: ["rgba(90, 162, 206, 0.32)", "rgba(58, 138, 190, 0.66)"] },
       // 近中层：较高频，较深蓝
-      { freq: 3.0, freq2: 1.7, speed: 0.72, speed2: -0.44, phase: 2.1, baseAmp: 0.052, energyAmp: 0.8, yBase: 0.70,
+      { freq: 3.0, freq2: 1.7, speed: 0.72, speed2: -0.44, phase: 2.1, baseAmp: 0.052, energyAmp: 0.44, yBase: 0.70,
         grad: ["rgba(70, 148, 198, 0.44)", "rgba(40, 118, 172, 0.78)"] },
-      // 前层：高频短波 + 浪花，最深蓝、最不透明，贴近镜头
-      { freq: 3.6, freq2: 2.1, speed: 1.0, speed2: -0.66, phase: 2.7, baseAmp: 0.055, energyAmp: 0.95, yBase: 0.80,
-        grad: ["rgba(56, 138, 190, 0.55)", "rgba(26, 100, 158, 0.92)"], foam: true },
+      // 前层：高频短波，最深蓝、最不透明，贴近镜头
+      { freq: 3.6, freq2: 2.1, speed: 1.0, speed2: -0.66, phase: 2.7, baseAmp: 0.055, energyAmp: 0.52, yBase: 0.80,
+        grad: ["rgba(56, 138, 190, 0.55)", "rgba(26, 100, 158, 0.92)"] },
     ];
 
     function waveY(cfg, nx, time, amp, mid) {
@@ -1218,7 +1270,7 @@
       // compressed so quiet passages still show life.
       const rms = computeRMS();
       smoothLevel = smoothLevel * 0.85 + rms * 0.15;
-      const energy = Math.min(Math.pow(smoothLevel, 0.85) * 2.2, 1);
+      const energy = Math.min(Math.pow(smoothLevel, 0.85) * 1.3, 1);
 
       // performance.now keeps the swell flowing even before audio starts
       const time = performance.now() * 0.001;
