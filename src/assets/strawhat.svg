@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="_图层_1" data-name="图层_1" xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 48 32">
+  <!-- Generator: Adobe Illustrator 30.1.0, SVG Export Plug-In . SVG Version: 2.1.1 Build 136)  -->
+  <defs>
+    <style>
+      .st0 {
+        opacity: .45;
+        stroke: #c9a25a;
+      }
+
+      .st0, .st1, .st2 {
+        fill: none;
+        isolation: isolate;
+        stroke-linecap: round;
+      }
+
+      .st1 {
+        opacity: .55;
+        stroke: #cda75c;
+        stroke-width: 1.42px;
+      }
+
+      .st3 {
+        fill: #c99a4a;
+      }
+
+      .st4 {
+        fill: #e3bd7d;
+      }
+
+      .st2 {
+        opacity: .5;
+        stroke: #c99a4a;
+        stroke-width: 1.17px;
+      }
+
+      .st5 {
+        fill: #e9c479;
+      }
+    </style>
+  </defs>
+  <ellipse class="st3" cx="24" cy="24.2" rx="22" ry="6.5"/>
+  <ellipse class="st4" cx="24" cy="23" rx="22" ry="6.5"/>
+  <path class="st0" d="M4,22.8c13.33,3.6,26.67,3.6,40,0"/>
+  <path class="st5" d="M13,20c0-12,22-12,22,0-7.33,2.67-14.67,2.67-22,0Z"/>
+  <path class="st2" d="M13.55,20c7.01,2.67,14.01,2.67,21.02,0"/>
+  <path class="st1" d="M14.22,17.6c6.53,2.27,13.05,2.27,19.58,0"/>
+</svg>

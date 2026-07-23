@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- 扁平简笔海星：圆角五角（stroke round join 撑出蓬润手感）+ 双层暖珊瑚上色 + 疣突点缀 -->
+  <defs>
+    <!-- 五角轮廓（圆角描边使角尖与凹谷圆润，形成饱满的海星臂） -->
+    <polygon id="star" stroke-width="6" stroke-linejoin="round"
+      points="24,6 28.41,17.93 41.12,18.44 31.13,26.32 34.58,38.56 24,31.5 13.42,38.56 16.87,26.32 6.88,18.44 19.59,17.93"/>
+  </defs>
+  <!-- 底部柔和阴影层（下移，露出暗珊瑚阴影弧，光自顶部而来） -->
+  <use href="#star" fill="#d87445" stroke="#d87445" transform="translate(0,1.6)"/>
+  <!-- 主体暖珊瑚 -->
+  <use href="#star" fill="#ec9560" stroke="#ec9560"/>
+  <!-- 疣突高光点（中心 + 五臂各一） -->
+  <g fill="#f7c49b">
+    <circle cx="24" cy="24" r="2.6"/>
+    <circle cx="24" cy="15" r="1.7"/>
+    <circle cx="32.56" cy="21.22" r="1.7"/>
+    <circle cx="29.29" cy="31.28" r="1.7"/>
+    <circle cx="18.71" cy="31.28" r="1.7"/>
+    <circle cx="15.44" cy="21.22" r="1.7"/>
+  </g>
+</svg>

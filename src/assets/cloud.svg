@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 62" width="120" height="62">
+  <!-- 蓬松圆润的扁平简笔云朵：双层扁平上色（底层柔和冷色阴影 + 上层纯白高光上移，形成底部阴影弧，光自顶部而来） -->
+  <defs>
+    <!-- 云朵轮廓（多个圆 + 底部圆角矩形并为一体，同色实心自然合并） -->
+    <g id="puff">
+      <circle cx="56" cy="32" r="21"/>
+      <circle cx="34" cy="40" r="15"/>
+      <circle cx="80" cy="38" r="17"/>
+      <circle cx="22" cy="45" r="10"/>
+      <circle cx="98" cy="44" r="11"/>
+      <rect x="20" y="42" width="84" height="13" rx="6.5"/>
+    </g>
+  </defs>
+  <!-- 底部柔和阴影层 -->
+  <use href="#puff" fill="#cfe4f4"/>
+  <!-- 纯白高光主体（上移 3.5，露出底部阴影弧） -->
+  <use href="#puff" fill="#ffffff" transform="translate(0,-3.5)"/>
+</svg>
