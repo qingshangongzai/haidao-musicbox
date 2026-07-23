@@ -23,30 +23,26 @@
     <!-- 海滩沙带 -->
     <linearGradient id="beach" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#eccdb9"/>
-      <stop offset="1" stop-color="#d3ab95"/>
+      <stop offset="0.6" stop-color="#dcb69e"/>
+      <stop offset="1" stop-color="#c99f86"/>
     </linearGradient>
-    <!-- 沙滩下缘羽化遮罩：上部实、近水线渐透明 -->
-    <linearGradient id="beachFade" x1="0" y1="33" x2="0" y2="52" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="0.55" stop-color="#ffffff"/>
-      <stop offset="1" stop-color="#000000"/>
-    </linearGradient>
-    <mask id="beachMask" maskUnits="userSpaceOnUse" x="0" y="33" width="200" height="19">
-      <rect x="0" y="33" width="200" height="19" fill="url(#beachFade)"/>
-    </mask>
     <clipPath id="mainClip">
       <path d="M14 35 L40 24 L60 16 L72 10 L79 8 L87 11 L94 15 L101 12.5 L110 17 L124 25 L142 32 L156 35 Z"/>
     </clipPath>
     <clipPath id="backClip">
-      <path d="M92 35 L118 21 L134 17 L152 22 L178 30 L200 34 L200 35 Z"/>
+      <path d="M92 35 L118 21 L134 17 L152 22 L178 30 L186 34 L186 35 Z"/>
+    </clipPath>
+    <!-- 岛屿沙滩轮廓：不规则半圆，两端自然没入水中 -->
+    <clipPath id="sandClip">
+      <path d="M14 34.6 Q60 34 100 34.3 Q140 34 186 34.6 Q193 39 184 44 Q168 48.5 140 50.2 Q118 51.4 100 51.5 Q80 51.4 58 50.2 Q30 48.5 15 44 Q6 39 14 34.6 Z"/>
     </clipPath>
   </defs>
 
-  <!-- 最远薄雾山脊 -->
-  <path d="M0 35 L30 30 L70 27 L110 24 L150 28 L190 31 L200 33 L200 35 Z" fill="url(#farRidge)" opacity="0.7"/>
+  <!-- 最远薄雾山脊（收束在岛屿轮廓内） -->
+  <path d="M24 35 Q55 30 92 28 Q140 29 182 34.5 Z" fill="url(#farRidge)" opacity="0.7"/>
 
   <!-- 后方次峰 -->
-  <path d="M92 35 L118 21 L134 17 L152 22 L178 30 L200 34 L200 35 Z" fill="url(#backMtn)"/>
+  <path d="M92 35 L118 21 L134 17 L152 22 L178 30 L186 34 L186 35 Z" fill="url(#backMtn)"/>
   <g clip-path="url(#backClip)">
     <path d="M134 17 L142 35 L128 35 Z" fill="#7fa0b3" opacity="0.3"/>
     <path d="M134 17 L150 26 Q142 20 134 18 Z" fill="#e2eef4" opacity="0.5"/>
@@ -75,32 +71,32 @@
     <path d="M79 8 L82.5 13 Q79 11 75.5 13 Z" fill="#eef6fa" opacity="0.7"/>
   </g>
 
-  <!-- 海滩（下缘羽化融入海浪） -->
-  <g mask="url(#beachMask)">
-    <!-- 沙滩主体，下缘做波状水线 -->
-    <path d="M0 34.4 Q50 33.2 100 34.4 Q150 35.6 200 34.4 L200 50 Q175 52 150 50.5 Q125 49 100 50.5 Q75 52 50 50.5 Q25 49 0 50.5 Z" fill="url(#beach)"/>
+  <!-- 海滩（不规则半圆岛，细节裁剪进岛屿轮廓） -->
+  <g clip-path="url(#sandClip)">
+    <!-- 沙滩主体 -->
+    <rect x="6" y="33" width="188" height="19" fill="url(#beach)"/>
     <!-- 干沙高光带 -->
-    <path d="M0 36.2 Q60 35.2 120 36.2 Q162 36.8 200 36.2 L200 39.6 Q140 38.8 80 39.6 Q40 40.1 0 39.6 Z" fill="#f4ddcc" opacity="0.45"/>
+    <path d="M0 36 Q60 35.2 120 36 Q162 36.6 200 36 L200 39.4 Q140 38.6 80 39.4 Q40 39.9 0 39.4 Z" fill="#f4ddcc" opacity="0.45"/>
     <!-- 湿沙深色带 -->
-    <path d="M0 44.5 Q50 43.6 100 44.5 Q150 45.4 200 44.5 L200 48.5 Q150 47.7 100 48.5 Q50 49.3 0 48.5 Z" fill="#c69a83" opacity="0.4"/>
+    <path d="M0 43.5 Q50 42.8 100 43.5 Q150 44.3 200 43.5 L200 47.5 Q150 46.8 100 47.5 Q50 48.2 0 47.5 Z" fill="#c69a83" opacity="0.4"/>
     <!-- 沙面纹理波纹 -->
-    <path d="M8 42 Q60 41.2 112 42 T200 42" fill="none" stroke="#c9a48f" stroke-width="0.5" opacity="0.4"/>
-    <path d="M0 47 Q60 46.2 120 47 T200 47" fill="none" stroke="#b98f78" stroke-width="0.5" opacity="0.35"/>
+    <path d="M8 41 Q60 40.3 112 41 T200 41" fill="none" stroke="#c9a48f" stroke-width="0.5" opacity="0.4"/>
+    <path d="M0 46 Q60 45.3 120 46 T200 46" fill="none" stroke="#b98f78" stroke-width="0.5" opacity="0.35"/>
     <!-- 沙滩碎石/贝壳点缀 -->
     <g opacity="0.5">
-      <circle cx="34" cy="43" r="0.8" fill="#b58f78"/>
-      <circle cx="70" cy="46" r="0.7" fill="#a9846d"/>
-      <circle cx="120" cy="44" r="0.9" fill="#b58f78"/>
-      <circle cx="158" cy="47" r="0.7" fill="#a9846d"/>
-      <circle cx="96" cy="49" r="0.8" fill="#b58f78"/>
-      <circle cx="182" cy="45" r="0.7" fill="#a9846d"/>
-      <circle cx="50" cy="49.5" r="0.6" fill="#f5e2d3"/>
-      <circle cx="140" cy="49.5" r="0.6" fill="#f5e2d3"/>
+      <circle cx="60" cy="44" r="0.8" fill="#b58f78"/>
+      <circle cx="88" cy="46" r="0.7" fill="#a9846d"/>
+      <circle cx="112" cy="45" r="0.9" fill="#b58f78"/>
+      <circle cx="132" cy="44.5" r="0.7" fill="#a9846d"/>
+      <circle cx="100" cy="47.6" r="0.8" fill="#b58f78"/>
+      <circle cx="76" cy="47" r="0.6" fill="#f5e2d3"/>
+      <circle cx="122" cy="47" r="0.6" fill="#f5e2d3"/>
     </g>
+    <!-- 近水线冷色渗透（向海过渡） -->
+    <path d="M0 45 Q50 44.2 100 45 Q150 45.8 200 45 L200 52 L0 52 Z" fill="#9fc9dd" opacity="0.22"/>
   </g>
-  <!-- 湿沙冷色渗透（近水线偏冷偏深，向海过渡） -->
-  <path d="M0 45.5 Q50 44.6 100 45.5 Q150 46.4 200 45.5 L200 52 L0 52 Z" fill="#9fc9dd" opacity="0.2"/>
-  <!-- 岸边浪花（swash 回流痕，不规则弧线） -->
-  <path d="M0 47.8 Q14 46.4 28 47.8 Q42 49.2 56 47.8 Q70 46.4 84 47.8 Q98 49.2 112 47.8 Q126 46.4 140 47.8 Q154 49.2 168 47.8 Q182 46.4 196 47.8 L200 47.8" fill="none" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" opacity="0.6"/>
-  <path d="M0 50 Q18 48.9 36 50 Q54 51.1 72 50 Q90 48.9 108 50 Q126 51.1 144 50 Q162 48.9 180 50 Q192 50.7 200 50" fill="none" stroke="#ffffff" stroke-width="0.8" stroke-linecap="round" opacity="0.4"/>
+
+  <!-- 岸边浪花（沿不规则半圆岸线，两端收束没入水） -->
+  <path d="M15 36.5 Q29 44.6 58 49.4 Q80 51 100 51.2 Q120 51 142 49.4 Q171 44.6 185 36.5" fill="none" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" opacity="0.6"/>
+  <path d="M34 43 Q58 48.2 82 50 Q100 51 118 50 Q142 48.2 166 43" fill="none" stroke="#ffffff" stroke-width="0.7" stroke-linecap="round" opacity="0.4"/>
 </svg>

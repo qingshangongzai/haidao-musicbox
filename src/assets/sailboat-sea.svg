@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 54">
+  <defs>
+    <linearGradient id="sailMain" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e6edf2"/>
+    </linearGradient>
+    <linearGradient id="sailJib" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#eef3f7"/>
+    </linearGradient>
+    <linearGradient id="hullG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6f9fb"/>
+      <stop offset="1" stop-color="#c6d4de"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 桅杆 -->
+  <rect x="29.4" y="6" width="1.2" height="35" rx="0.6" fill="#adb9c4"/>
+  <!-- 桅顶红旗 + 顶点 -->
+  <circle cx="30" cy="6" r="1" fill="#cf4b45"/>
+  <path d="M29.4 6.2 L24.6 7.4 L29.4 8.8 Z" fill="#e0564f"/>
+
+  <!-- 前帆 jib（桅左，大三角伸向船首） -->
+  <path d="M29.4 8.6 C20 18, 12 30, 8 40 L28.6 40.6 Z" fill="url(#sailJib)" stroke="#d3dde4" stroke-width="0.5"/>
+  <!-- jib 帆缝 -->
+  <g stroke="#c3ced6" stroke-width="0.4" fill="none" opacity="0.5">
+    <path d="M13.5 33 Q21 32.8 28.6 33.4"/>
+    <path d="M18 25.5 Q23.5 25.4 28.8 26"/>
+  </g>
+
+  <!-- 主帆（桅右，弧形后缘） -->
+  <path d="M30.6 8.6 C38 18, 45.5 30, 47 40 L31.4 40.6 Z" fill="url(#sailMain)" stroke="#d3dde4" stroke-width="0.5"/>
+  <!-- 主帆 帆缝 -->
+  <g stroke="#c3ced6" stroke-width="0.4" fill="none" opacity="0.5">
+    <path d="M31.4 33 Q39 32.9 45.4 34.6"/>
+    <path d="M31.4 25.5 Q37 25.4 42.6 27"/>
+  </g>
+
+  <!-- 船体（底部梯形：宽甲板 + 窄平底 + 斜舷） -->
+  <path d="M6 41 Q28 41.2 50 41 L44 48.5 Q28 49.1 12 48.5 Z" fill="url(#hullG)" stroke="#a3b3bd" stroke-width="0.5"/>
+  <!-- 甲板木色饰带 -->
+  <path d="M9 41.7 Q29 42 47 41.7 L43 46.3 Q29 46.9 15 46.3 Z" fill="#cf9f6e" opacity="0.5"/>
+  <!-- 甲板边线 -->
+  <path d="M6 41 Q28 41.2 50 41" fill="none" stroke="#9aabb6" stroke-width="0.5" opacity="0.7"/>
+
+  <!-- 水线浪花 -->
+  <path d="M1 47 Q15 48.8 30 48.2 Q45 47.6 55 48.8" fill="none" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>
+  <path d="M10 49.6 Q30 50.9 46 49.6" fill="none" stroke="#ffffff" stroke-width="0.7" stroke-linecap="round" opacity="0.35"/>
+</svg>
