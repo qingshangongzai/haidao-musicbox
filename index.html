@@ -23,6 +23,13 @@
       --panel: rgba(255, 255, 255, 0.72);
       --lyric-fill: #1b6ca8;
       --lyric-idle: rgba(13, 59, 87, 0.4);
+      /* uniform UI scale (960x640 baseline); recomputed on resize in JS.
+         Foreground content sizes are calc(basePx * var(--s)) so the whole
+         composition scales as one, keeping the lyrics/island gap proportional.
+         --sc is a gentler scale used only for the player card so it doesn't
+         balloon on large windows. */
+      --s: 1;
+      --sc: 1;
     }
 
     * { box-sizing: border-box; }
@@ -82,9 +89,9 @@
     .logo {
       display: block;
       width: 100%;
-      max-width: 240px;
+      max-width: calc(168px * var(--s));
       height: auto;
-      margin: 4px 0 10px;
+      margin: calc(4px * var(--s)) 0 calc(6px * var(--s));
       filter: drop-shadow(0 2px 8px rgba(27, 108, 168, 0.3));
     }
 
@@ -94,19 +101,19 @@
 
     .lyrics {
       width: 100%;
-      max-width: 640px;
-      min-height: 86px;
+      max-width: calc(640px * var(--s));
+      min-height: calc(72px * var(--s));
       display: flex;
       align-items: center;
       justify-content: center;
       flex-wrap: wrap;
       text-align: center;
-      padding: 12px 10px;
-      margin-top: 8px;
-      margin-bottom: 18px;
-      font-size: 28px;
+      padding: calc(10px * var(--s)) calc(10px * var(--s));
+      margin-top: calc(6px * var(--s));
+      margin-bottom: calc(8px * var(--s));
+      font-size: calc(28px * var(--s));
       line-height: 1.5;
-      letter-spacing: 2px;
+      letter-spacing: calc(2px * var(--s));
     }
 
     .lyrics .char {
@@ -161,9 +168,9 @@
        lyric line. Purely CSS-driven (staggered delays) — no per-frame JS. */
     .lyrics .note {
       display: inline-block;
-      margin: 0 8px;
+      margin: 0 calc(8px * var(--s));
       color: var(--accent);
-      font-size: 26px;
+      font-size: calc(26px * var(--s));
       opacity: 0.22;
       text-shadow: none;
       filter: drop-shadow(0 1px 6px rgba(27, 108, 168, 0.28));
@@ -180,16 +187,16 @@
     .progress-row {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: calc(10px * var(--sc));
       font-variant-numeric: tabular-nums;
-      font-size: 12px;
-      margin-bottom: 10px;
+      font-size: calc(12px * var(--sc));
+      margin-bottom: calc(10px * var(--sc));
     }
 
     .progress-track {
       position: relative;
       flex: 1;
-      height: 22px;
+      height: calc(22px * var(--sc));
       border-radius: 999px;
       background: rgba(27, 108, 168, 0.12);
       cursor: pointer;
@@ -210,7 +217,7 @@
       position: absolute;
       top: 50%;
       left: 0%;
-      width: 28px;
+      width: calc(28px * var(--sc));
       height: auto;
       transform: translate(-50%, -50%);
       pointer-events: none;
@@ -218,13 +225,13 @@
     }
 
     .endpoint {
-      min-width: 34px;
+      min-width: calc(34px * var(--sc));
       text-align: center;
       white-space: nowrap;
     }
     /* harbor mode: 码头 / 海岛 endpoint icons (dock.svg / island.svg) */
     .endpoint .port-icon {
-      width: 30px;
+      width: calc(30px * var(--sc));
       height: auto;
       vertical-align: middle;
       filter: drop-shadow(0 1px 3px rgba(27, 108, 168, 0.2));
@@ -262,8 +269,8 @@
     .btn-secondary:hover:not(:disabled) { background: rgba(27, 108, 168, 0.08); color: var(--accent); }
 
     /* play / stop buttons: compact sizing (scoped so overlay/window buttons keep theirs) */
-    .controls button { font-size: 13px; padding: 8px 20px; }
-    .controls .btn-secondary { padding: 6px 14px; }
+    .controls button { font-size: calc(13px * var(--sc)); padding: calc(8px * var(--sc)) calc(20px * var(--sc)); }
+    .controls .btn-secondary { padding: calc(6px * var(--sc)) calc(14px * var(--sc)); }
 
     .layers {
       display: flex;
@@ -301,9 +308,9 @@
     /* ── Controls zone (frosted bar floating over the waves) ─────── */
     .controls-zone {
       width: 100%;
-      max-width: 560px;
+      max-width: calc(560px * var(--sc));
       margin-top: auto;
-      margin-bottom: 26vh;
+      margin-bottom: 25vh;
       /* Liquid glass: keep it see-through by leaning on a heavy blur, not a
          white film. No brightness boost (that made the panel a lighter patch
          than the sea behind it); tint + saturation stay near neutral so the
@@ -316,17 +323,17 @@
       box-shadow:
         0 10px 34px rgba(27, 108, 168, 0.16),
         inset 0 1px 1px rgba(255, 255, 255, 0.32);
-      padding: 10px 20px 10px;
+      padding: calc(10px * var(--sc)) calc(20px * var(--sc)) calc(10px * var(--sc));
     }
 
     /* ── Decoration: sky band — clouds ───────────────────────────── */
     .cloud { position: absolute; left: 0; height: auto; will-change: transform; }
-    .c1 { top: 5%;  width: 132px; opacity: .90; animation: cloudDrift 96s linear infinite; }
-    .c2 { top: 13%; width: 88px;  opacity: .70; filter: blur(1px);   animation: cloudDrift 122s linear infinite; animation-delay: -40s; }
-    .c3 { top: 3%;  width: 152px; opacity: .85; animation: cloudDrift 108s linear infinite; animation-delay: -74s; }
-    .c4 { top: 21%; width: 72px;  opacity: .58; filter: blur(1.4px); animation: cloudDrift 140s linear infinite; animation-delay: -20s; }
-    .c5 { top: 8%;  width: 100px; opacity: .75; animation: cloudDrift 112s linear infinite; animation-delay: -55s; }
-    .c6 { top: 17%; width: 64px;  opacity: .62; filter: blur(1.8px); animation: cloudDrift 135s linear infinite; animation-delay: -90s; }
+    .c1 { top: 5%;  width: calc(132px * var(--s)); opacity: .90; animation: cloudDrift 96s linear infinite; }
+    .c2 { top: 13%; width: calc(88px * var(--s));  opacity: .70; filter: blur(1px);   animation: cloudDrift 122s linear infinite; animation-delay: -40s; }
+    .c3 { top: 3%;  width: calc(152px * var(--s)); opacity: .85; animation: cloudDrift 108s linear infinite; animation-delay: -74s; }
+    .c4 { top: 21%; width: calc(72px * var(--s));  opacity: .58; filter: blur(1.4px); animation: cloudDrift 140s linear infinite; animation-delay: -20s; }
+    .c5 { top: 8%;  width: calc(100px * var(--s)); opacity: .75; animation: cloudDrift 112s linear infinite; animation-delay: -55s; }
+    .c6 { top: 17%; width: calc(64px * var(--s));  opacity: .62; filter: blur(1.8px); animation: cloudDrift 135s linear infinite; animation-delay: -90s; }
     @keyframes cloudDrift {
       from { transform: translateX(-190px); }
       to   { transform: translateX(102vw); }
@@ -334,11 +341,11 @@
 
     /* ── Decoration: sky band — seagulls (wings self-animate in SVG) ── */
     .gull { position: absolute; left: 0; height: auto; will-change: transform; }
-    .g1 { top: 20%; width: 46px; animation: gullGlide 30s linear infinite; }
-    .g2 { top: 27%; width: 34px; animation: gullGlide 26s linear infinite; animation-delay: -12s; }
-    .g3 { top: 31%; width: 40px; animation: gullGlide 34s linear infinite; animation-delay: -22s; }
-    .g4 { top: 17%; width: 30px; animation: gullGlide 28s linear infinite; animation-delay: -8s; }
-    .g5 { top: 37%; width: 36px; animation: gullGlide 36s linear infinite; animation-delay: -18s; }
+    .g1 { top: 20%; width: calc(46px * var(--s)); animation: gullGlide 30s linear infinite; }
+    .g2 { top: 27%; width: calc(34px * var(--s)); animation: gullGlide 26s linear infinite; animation-delay: -12s; }
+    .g3 { top: 31%; width: calc(40px * var(--s)); animation: gullGlide 34s linear infinite; animation-delay: -22s; }
+    .g4 { top: 17%; width: calc(30px * var(--s)); animation: gullGlide 28s linear infinite; animation-delay: -8s; }
+    .g5 { top: 37%; width: calc(36px * var(--s)); animation: gullGlide 36s linear infinite; animation-delay: -18s; }
     @keyframes gullGlide {
       0%   { transform: translate(-10vw, 0)    rotate(-4deg); }
       25%  { transform: translate(22vw, -26px) rotate(3deg); }
@@ -351,16 +358,16 @@
     .island-bg {
       position: absolute;
       left: 50%;
-      bottom: 45%;
-      width: 640px;
+      bottom: 43%;
+      width: calc(640px * var(--s));
       transform: translateX(-50%);
       opacity: .97;
     }
     .boat-bg {
       position: absolute;
-      left: calc(50% + 322px);
-      bottom: 43%;
-      width: 64px;
+      left: calc(50% + 322px * var(--s));
+      bottom: 41%;
+      width: calc(64px * var(--s));
       opacity: .95;
       animation: boatDrift 40s ease-in-out infinite alternate;
     }
@@ -435,17 +442,17 @@
       0%, 100% { opacity: 0.82; }
       50% { opacity: 1; }
     }
-    .strawhat { position: absolute; left: 5%;  bottom: 22%; width: 74px; opacity: .96; }
+    .strawhat { position: absolute; left: 5%;  bottom: 22%; width: calc(74px * var(--s)); opacity: .96; }
     .shell { position: absolute; height: auto; }
-    .s1 { left: 16%; bottom: 30%; width: 40px; opacity: .92; transform: rotate(-8deg); }
-    .s2 { left: 30%; bottom: 12%; width: 30px; opacity: .85; transform: rotate(12deg); }
-    .s3 { left: 82%; bottom: 28%; width: 42px; opacity: .94; }
-    .s4 { left: 92%; bottom: 12%; width: 28px; opacity: .80; transform: rotate(-14deg); }
+    .s1 { left: 16%; bottom: 30%; width: calc(40px * var(--s)); opacity: .92; transform: rotate(-8deg); }
+    .s2 { left: 30%; bottom: 12%; width: calc(30px * var(--s)); opacity: .85; transform: rotate(12deg); }
+    .s3 { left: 82%; bottom: 28%; width: calc(42px * var(--s)); opacity: .94; }
+    .s4 { left: 92%; bottom: 12%; width: calc(28px * var(--s)); opacity: .80; transform: rotate(-14deg); }
     .starfish { position: absolute; height: auto; }
-    .sf1 { left: 48%; bottom: 22%; width: 38px; opacity: .93; transform: rotate(15deg); }
-    .sf2 { left: 66%; bottom: 32%; width: 30px; opacity: .88; transform: rotate(-22deg); }
+    .sf1 { left: 48%; bottom: 22%; width: calc(38px * var(--s)); opacity: .93; transform: rotate(15deg); }
+    .sf2 { left: 66%; bottom: 32%; width: calc(30px * var(--s)); opacity: .88; transform: rotate(-22deg); }
     /* coral crab scuttling low on the dry sand — warm accent, gentle sideways shuffle */
-    .crab { position: absolute; left: 40%; bottom: 6%; width: 62px; opacity: .95; transform: rotate(-4deg); animation: crabScuttle 6.5s ease-in-out infinite; }
+    .crab { position: absolute; left: 40%; bottom: 6%; width: calc(62px * var(--s)); opacity: .95; transform: rotate(-4deg); animation: crabScuttle 6.5s ease-in-out infinite; }
     @keyframes crabScuttle {
       0%, 100% { transform: translateX(0) rotate(-4deg); }
       25% { transform: translateX(-5px) rotate(-7deg); }
@@ -527,8 +534,8 @@
       pointer-events: auto;
     }
     .corner-icon {
-      width: 42px;
-      height: 42px;
+      width: calc(42px * var(--s));
+      height: calc(42px * var(--s));
       padding: 0;
       border-radius: 50%;
       background: rgba(255, 255, 255, 0.55);
@@ -540,8 +547,8 @@
       transition: transform 0.15s ease, background 0.2s ease;
     }
     .corner-icon img {
-      width: 30px;
-      height: 30px;
+      width: calc(30px * var(--s));
+      height: calc(30px * var(--s));
       pointer-events: none;
     }
     .corner-icon:hover { background: rgba(255, 255, 255, 0.8); transform: scale(1.08); }
@@ -1614,6 +1621,19 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
+    // Uniform UI scale: take the smaller of the width/height ratios against the
+    // 960x640 design baseline so foreground content scales as one and never
+    // overflows. WebView reports DPI-normalized CSS px, so this tracks DPI too.
+    function applyUiScale() {
+      const s = Math.min(window.innerWidth / 960, window.innerHeight / 640);
+      const clamped = Math.max(0.75, Math.min(s, 2.5));
+      document.documentElement.style.setProperty("--s", clamped.toFixed(4));
+      // Player card follows a gentler curve than the scene, so it stays compact
+      // on large windows instead of magnifying at the full scene rate.
+      const cardScale = 1 + (clamped - 1) * 0.4;
+      document.documentElement.style.setProperty("--sc", cardScale.toFixed(4));
+    }
+
     function computeRMS() {
       if (!analyser) return 0;
       const buf = analyser.getValue(); // Float32Array in [-1, 1] for waveform
@@ -1720,6 +1740,8 @@
 
     // ---------- Init ----------
     window.addEventListener("resize", setupCanvasDPR);
+    window.addEventListener("resize", applyUiScale);
+    applyUiScale();
     setupCanvasDPR();
     applyProgressLabels();
     requestAnimationFrame(draw);
