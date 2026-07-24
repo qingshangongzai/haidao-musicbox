@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>海岛八音盒 · 播放 Demo</title>
+  <title>航向你的海岛</title>
   <script src="https://unpkg.com/tone@14.8.49/build/Tone.js"></script>
   <style>
     @font-face {
@@ -425,9 +425,67 @@
     @media (prefers-reduced-motion: reduce) {
       .cloud, .gull, .boat-bg, .beach::before, .crab { animation: none; }
     }
+
+    /* ── Frameless window (Tauri): transparent drag bar + window controls ──
+       The whole app is an immersive full-screen scene, so the title bar is a
+       transparent overlay — only a thin drag strip plus the min/max/close
+       buttons top-right. Hidden entirely when opened in a plain browser. */
+    .titlebar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 34px;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      pointer-events: none; /* re-enabled on the drag strip and buttons */
+    }
+    .titlebar .drag-region {
+      position: absolute;
+      inset: 0;
+      pointer-events: auto;
+    }
+    .window-controls {
+      position: relative;
+      display: flex;
+      gap: 2px;
+      padding-right: 6px;
+      pointer-events: auto;
+    }
+    .win-btn {
+      width: 30px;
+      height: 26px;
+      border: none;
+      background: transparent;
+      border-radius: 7px;
+      cursor: pointer;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .win-btn:hover { background: rgba(27, 108, 168, 0.14); }
+    .win-btn-close:hover { background: #e8505b; color: #fff; }
+    .win-btn::after { content: ""; display: block; line-height: 1; }
+    .win-btn-close::after { content: "\2715"; font-size: 11px; font-family: "Segoe UI", system-ui, sans-serif; }
+    .win-btn-min::after { content: ""; width: 10px; height: 1.5px; background: currentColor; border-radius: 1px; }
+    .win-btn-max::after { content: ""; width: 9px; height: 9px; border: 1.5px solid currentColor; border-radius: 2px; box-sizing: border-box; }
+    .win-btn.maximized::after { width: 7px; height: 7px; }
   </style>
 </head>
 <body>
+  <!-- Frameless-window title bar (Tauri only; hidden in a plain browser) -->
+  <div class="titlebar">
+    <div class="drag-region" data-tauri-drag-region></div>
+    <div class="window-controls">
+      <button class="win-btn win-btn-min" id="winMin" title="最小化" aria-label="最小化"></button>
+      <button class="win-btn win-btn-max" id="winMax" title="最大化" aria-label="最大化"></button>
+      <button class="win-btn win-btn-close" id="winClose" title="关闭" aria-label="关闭"></button>
+    </div>
+  </div>
+
   <!-- Decoration layer: sky (clouds + gulls) → horizon (island + boat) → beach (hat + shells) -->
   <div class="deco" aria-hidden="true">
     <img class="cloud c1" src="./src/assets/cloud.svg" alt="" />
@@ -1310,6 +1368,35 @@
     requestAnimationFrame(progressLoop);
     loadMelody();
     loadLyrics();
+  </script>
+
+  <!-- Frameless-window controls (Tauri). Degrades gracefully in a browser. -->
+  <script type="module">
+    {
+      const titlebar = document.querySelector(".titlebar");
+      const internals = window.__TAURI_INTERNALS__;
+      if (!internals) {
+        // Plain browser (direct open or local http preview): no window chrome.
+        if (titlebar) titlebar.style.display = "none";
+      } else {
+        document.addEventListener("contextmenu", (e) => e.preventDefault());
+        const invoke = (cmd) => internals.invoke(cmd);
+        document.getElementById("winMin").addEventListener("click", () => invoke("plugin:window|minimize"));
+        document.getElementById("winClose").addEventListener("click", () => invoke("plugin:window|close"));
+        const maxBtn = document.getElementById("winMax");
+        maxBtn.addEventListener("click", () => invoke("plugin:window|toggle_maximize"));
+        const updateMaxBtn = async () => {
+          try {
+            const maximized = await invoke("plugin:window|is_maximized");
+            maxBtn.classList.toggle("maximized", maximized);
+            maxBtn.title = maximized ? "还原" : "最大化";
+          } catch (_) { /* ignore */ }
+        };
+        window.addEventListener("resize", updateMaxBtn);
+        updateMaxBtn();
+        invoke("plugin:window|show"); // reveal the window once the page is ready (no white flash)
+      }
+    }
   </script>
 </body>
 </html>
