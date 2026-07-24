@@ -446,6 +446,7 @@
 
     @media (prefers-reduced-motion: reduce) {
       .cloud, .gull, .boat-bg, .beach::before, .crab { animation: none; }
+      .overlay, .overlay-card { animation: none; }
     }
 
     /* ── Frameless window (Tauri): transparent drag bar + window controls ──
@@ -538,6 +539,7 @@
       background: rgba(13, 59, 87, 0.42);
       backdrop-filter: blur(2px);
       padding: 24px;
+      animation: overlayFade 0.28s ease both;
     }
     .overlay[hidden] { display: none; }
     .overlay-card {
@@ -551,7 +553,45 @@
       box-shadow: 0 12px 40px rgba(13, 59, 87, 0.28);
       padding: 26px 24px 22px;
       backdrop-filter: blur(10px);
+      animation: cardRise 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
+    @keyframes overlayFade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes cardRise {
+      from { opacity: 0; transform: translateY(14px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    /* Immersive slim scrollbar (WebKit / WebView2 only).
+       Pure ::-webkit-scrollbar rules — do NOT add the standard
+       `scrollbar-width` / `scrollbar-color`, or Chromium (121+) switches to the
+       native scrollbar and ignores everything below. No arrow buttons, a
+       transparent track and a translucent ocean-tinted thumb keep it immersive. */
+    .overlay-card::-webkit-scrollbar,
+    .about-body::-webkit-scrollbar,
+    .license-text::-webkit-scrollbar { width: 8px; height: 8px; }
+    .overlay-card::-webkit-scrollbar-button,
+    .about-body::-webkit-scrollbar-button,
+    .license-text::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+    .overlay-card::-webkit-scrollbar-track,
+    .about-body::-webkit-scrollbar-track,
+    .license-text::-webkit-scrollbar-track { background: transparent; }
+    .overlay-card::-webkit-scrollbar-thumb,
+    .about-body::-webkit-scrollbar-thumb,
+    .license-text::-webkit-scrollbar-thumb {
+      background: rgba(27, 108, 168, 0.32);
+      border-radius: 999px;
+      border: 2px solid transparent;
+      background-clip: padding-box;
+      min-height: 28px;
+    }
+    .overlay-card::-webkit-scrollbar-thumb:hover,
+    .about-body::-webkit-scrollbar-thumb:hover,
+    .license-text::-webkit-scrollbar-thumb:hover { background: rgba(27, 108, 168, 0.5); background-clip: padding-box; }
+    .overlay-card::-webkit-scrollbar-corner,
+    .about-body::-webkit-scrollbar-corner,
+    .license-text::-webkit-scrollbar-corner { background: transparent; }
     .overlay-title {
       margin: 0 0 18px;
       font-size: 19px;
@@ -577,6 +617,67 @@
     }
     .overlay-close:hover { background: rgba(27, 108, 168, 0.12); }
     .overlay .layers { font-size: 14px; }
+
+    /* ── About overlay content ─────────────────────────────── */
+    .overlay-card.about-card {
+      max-width: 460px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      padding-top: 22px;
+      overflow: hidden;
+    }
+    .about-body { flex: 1; overflow-y: auto; }
+    .about-section { margin: 0 0 14px; }
+    .about-section h3 {
+      margin: 0 0 7px;
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--accent);
+      letter-spacing: 0.02em;
+    }
+    .about-dl { margin: 0; font-size: 13px; line-height: 1.7; }
+    .about-dl > div { display: flex; gap: 8px; }
+    .about-dl dt { flex: 0 0 82px; color: rgba(13, 59, 87, 0.58); }
+    .about-dl dd { margin: 0; flex: 1; }
+    .about-section p { margin: 5px 0; font-size: 13px; line-height: 1.7; }
+    .about-list { margin: 5px 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
+    .about-list li { margin: 3px 0; }
+    .about-note { font-size: 12px; color: rgba(13, 59, 87, 0.72); line-height: 1.7; }
+    .about-sep { border: none; border-top: 1px solid rgba(27, 108, 168, 0.14); margin: 14px 0; }
+    .about-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+    .about-link-btn {
+      background: rgba(27, 108, 168, 0.08);
+      color: var(--accent);
+      font-size: 14px;
+      padding: 11px 18px;
+      border-radius: 12px;
+    }
+    .about-link-btn:hover:not(:disabled) { background: rgba(27, 108, 168, 0.16); }
+
+    /* ── License viewer sub-window (stacks above the about card) ── */
+    .overlay.viewer { z-index: 1200; }
+    .overlay-card.license-card {
+      max-width: 460px;
+      max-height: 82vh;
+      display: flex;
+      flex-direction: column;
+      padding-top: 22px;
+    }
+    .license-text {
+      margin: 8px 0 0;
+      flex: 1;
+      overflow: auto;
+      font-family: "Consolas", "Menlo", "Courier New", monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    .license-text::selection { background: rgba(27, 108, 168, 0.25); }
     @media (max-width: 480px) {
       .overlay-card { max-width: none; max-height: 100%; height: 100%; border-radius: 0; }
     }
@@ -655,8 +756,11 @@
     </div>
   </div>
 
-  <!-- Corner entry icons (grouped; settings for now, about can join later) -->
+  <!-- Corner entry icons (grouped: about + settings) -->
   <div class="corner-icons">
+    <button class="corner-icon" id="aboutBtn" title="关于" aria-label="关于">
+      <img src="./src/assets/about.svg" alt="关于" />
+    </button>
     <button class="corner-icon" id="settingsBtn" title="设置" aria-label="设置">
       <img src="./src/assets/compass.svg" alt="设置" />
     </button>
@@ -676,6 +780,81 @@
       <div class="layers options-group">
         <label class="layer"><input type="checkbox" id="optHarbor" checked> 码头·海岛航程标记</label>
       </div>
+    </div>
+  </div>
+
+  <!-- About overlay: song / software credits + non-commercial notice + license entries -->
+  <div class="overlay" id="aboutOverlay" hidden>
+    <div class="overlay-card about-card" role="dialog" aria-modal="true" aria-label="关于">
+      <button class="overlay-close" id="aboutClose" title="关闭" aria-label="关闭"></button>
+      <h2 class="overlay-title">关于</h2>
+
+      <div class="about-body">
+      <div class="about-section">
+        <h3>歌曲制作信息</h3>
+        <dl class="about-dl">
+          <div><dt>歌曲名称</dt><dd>《航向你的海岛》</dd></div>
+          <div><dt>原唱 / 作词</dt><dd>泠鸢yousa</dd></div>
+          <div><dt>作曲 / 编曲</dt><dd>Soda纯白</dd></div>
+          <div><dt>MIDI 制作</dt><dd>光予暗</dd></div>
+          <div><dt>版权归属</dt><dd>泠鸢yousa 及所属版权方</dd></div>
+        </dl>
+        <p class="about-note">本应用内置的旋律数据提取自上述 MIDI 文件，仅供同人欣赏学习之用。</p>
+      </div>
+
+      <hr class="about-sep" />
+
+      <div class="about-section">
+        <h3>软件制作信息</h3>
+        <dl class="about-dl">
+          <div><dt>项目名称</dt><dd>海岛八音盒</dd></div>
+          <div><dt>开发者</dt><dd>青山公仔</dd></div>
+          <div><dt>代码</dt><dd>Qoder（AI Coding）</dd></div>
+          <div><dt>版本号</dt><dd id="aboutVersion">v0.1.0</dd></div>
+        </dl>
+      </div>
+
+      <div class="about-section">
+        <h3>鸣谢</h3>
+        <ul class="about-list">
+          <li>感谢泠鸢yousa &amp; 纯白创作如此美好的音乐，白鸟组万岁！！！</li>
+          <li>感谢开源社区提供的工具支持。</li>
+          <li>界面使用的悠哉字体由落霞孤鹜（lxgw）发布、衍生自 Y.OzFont，以 SIL 开放字体许可证（OFL 1.1）免费提供，为阅读增添温度。</li>
+        </ul>
+      </div>
+
+      <hr class="about-sep" />
+
+      <div class="about-section">
+        <h3>非商业使用声明与许可证</h3>
+        <p>本项目以《海岛八音盒》非商业同人作品许可证（版本 1.0）进行许可；以下为要点摘要，完整条款以 <code>LICENSE</code> 文件为准。</p>
+        <ul class="about-list">
+          <li><strong>非商业使用</strong>：为粉丝出于热爱制作的非商业同人衍生作品，严禁任何商业用途（售卖、嵌入商业产品、营利性演出或广告等），严禁付费分发安装包。</li>
+          <li><strong>版权归属与授权范围</strong>：原始音乐作品（旋律、歌词、编曲、角色形象等）版权依据《中华人民共和国著作权法》归原始权利人所有；项目仅对自身原创的代码、SVG 视觉素材及数据文件授予非商业使用许可。</li>
+          <li><strong>权利人联系与下架</strong>：若原始权利人或其授权方认为本项目存在侵权，请通过 qingshangongzai@163.com 联系，开发者将立即配合处理或下架。</li>
+        </ul>
+        <p class="about-note">用户下载、使用本应用即视为同意受 <code>LICENSE</code> 文件全部条款的约束。</p>
+      </div>
+
+      <div class="about-section">
+        <h3>开源组件</h3>
+        <p class="about-note">本应用使用了若干第三方开源软件（含运行时组件与开发工具），完整版权与许可证列于下方。</p>
+      </div>
+
+      <div class="about-actions">
+        <button class="about-link-btn" id="openLicenseBtn">查看完整项目许可证（LICENSE）</button>
+        <button class="about-link-btn" id="openThirdPartyBtn">查看第三方开源组件许可证</button>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- License viewer sub-window (reusable; loads LICENSE or THIRD-PARTY-LICENSES) -->
+  <div class="overlay viewer" id="licenseViewer" hidden>
+    <div class="overlay-card license-card" role="dialog" aria-modal="true" aria-label="许可证">
+      <button class="overlay-close" id="licenseViewerClose" title="关闭" aria-label="关闭"></button>
+      <h2 class="overlay-title" id="licenseViewerTitle">许可证</h2>
+      <pre class="license-text" id="licenseViewerBody"></pre>
     </div>
   </div>
 
@@ -702,6 +881,15 @@
       settingsBtn: document.getElementById("settingsBtn"),
       settingsOverlay: document.getElementById("settingsOverlay"),
       settingsClose: document.getElementById("settingsClose"),
+      aboutBtn: document.getElementById("aboutBtn"),
+      aboutOverlay: document.getElementById("aboutOverlay"),
+      aboutClose: document.getElementById("aboutClose"),
+      openLicenseBtn: document.getElementById("openLicenseBtn"),
+      openThirdPartyBtn: document.getElementById("openThirdPartyBtn"),
+      licenseViewer: document.getElementById("licenseViewer"),
+      licenseViewerClose: document.getElementById("licenseViewerClose"),
+      licenseViewerTitle: document.getElementById("licenseViewerTitle"),
+      licenseViewerBody: document.getElementById("licenseViewerBody"),
     };
 
     // ---------- State ----------
@@ -1226,17 +1414,51 @@
       applyProgressLabels();
     });
 
-    // ---------- 4b'. Settings overlay ----------
-    function openSettings() { el.settingsOverlay.hidden = false; }
+    // ---------- 4b'. Overlays: settings / about / license viewer ----------
+    // Settings and about are mutually exclusive (only one open at a time);
+    // the license viewer stacks on top of about.
+    function openSettings() { el.aboutOverlay.hidden = true; el.settingsOverlay.hidden = false; }
     function closeSettings() { el.settingsOverlay.hidden = true; }
+    function openAbout() { el.settingsOverlay.hidden = true; el.aboutOverlay.hidden = false; }
+    function closeAbout() { el.aboutOverlay.hidden = true; }
+    function closeLicenseViewer() { el.licenseViewer.hidden = true; }
+
+    // Load a plain-text license file into the reusable viewer sub-window.
+    async function openLicenseViewer(title, url) {
+      el.licenseViewerTitle.textContent = title;
+      el.licenseViewerBody.textContent = "正在加载\u2026";
+      el.licenseViewer.hidden = false;
+      el.licenseViewerBody.scrollTop = 0;
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        el.licenseViewerBody.textContent = await res.text();
+      } catch (err) {
+        console.warn("许可证文本加载失败：", url, err.message);
+        el.licenseViewerBody.textContent =
+          "许可证文本加载失败。\n\n完整条款请查阅项目根目录的 " + url.replace("./", "") + " 文件。";
+      }
+    }
+
     el.settingsBtn.addEventListener("click", openSettings);
     el.settingsClose.addEventListener("click", closeSettings);
-    // click on the dim backdrop (not the card) closes
-    el.settingsOverlay.addEventListener("click", (e) => {
-      if (e.target === el.settingsOverlay) closeSettings();
-    });
+    el.aboutBtn.addEventListener("click", openAbout);
+    el.aboutClose.addEventListener("click", closeAbout);
+    el.openLicenseBtn.addEventListener("click", () => openLicenseViewer("项目许可证", "./LICENSE"));
+    el.openThirdPartyBtn.addEventListener("click", () => openLicenseViewer("第三方开源组件许可证", "./THIRD-PARTY-LICENSES"));
+    el.licenseViewerClose.addEventListener("click", closeLicenseViewer);
+
+    // click on the dim backdrop (not the card) closes that overlay
+    el.settingsOverlay.addEventListener("click", (e) => { if (e.target === el.settingsOverlay) closeSettings(); });
+    el.aboutOverlay.addEventListener("click", (e) => { if (e.target === el.aboutOverlay) closeAbout(); });
+    el.licenseViewer.addEventListener("click", (e) => { if (e.target === el.licenseViewer) closeLicenseViewer(); });
+
+    // ESC closes only the top-most open overlay (viewer → about → settings)
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !el.settingsOverlay.hidden) closeSettings();
+      if (e.key !== "Escape") return;
+      if (!el.licenseViewer.hidden) closeLicenseViewer();
+      else if (!el.aboutOverlay.hidden) closeAbout();
+      else if (!el.settingsOverlay.hidden) closeSettings();
     });
 
     // ---------- 4c. Lyrics (karaoke, per-character) ----------
