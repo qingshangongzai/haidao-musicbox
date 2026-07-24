@@ -34,8 +34,16 @@
       overflow: hidden;
       font-family: "LXGW Yozai", "KaiTi", "STKaiti", "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
       color: var(--text);
+      /* Player UI: no text/image selection — dragging the progress bar used to
+         drag-select the title, lyrics and decorations (blue highlight boxes). */
+      -webkit-user-select: none;
+      user-select: none;
       background: linear-gradient(180deg, #7ec8e3 0%, #a6d9ec 36%, #cdeaf4 47%, #a4d5ea 51%, #82c1e0 64%, #5aa8ce 72%, #52a4b5 80%, #4a9896 88%, #3f93c2 100%);
     }
+
+    /* prevent images (logo / decorations / icons) from being drag-selected */
+    img { -webkit-user-drag: none; user-select: none; }
+    ::selection { background: transparent; }
 
     /* ── Full-screen layered scene ───────────────────────── */
     /* Decoration layer sits below the wave canvas, which sits below the
@@ -80,7 +88,7 @@
       filter: drop-shadow(0 2px 8px rgba(27, 108, 168, 0.3));
     }
 
-    .progress-row, .controls, .panel, .status {
+    .progress-row, .controls, .status {
       width: 100%;
     }
 
@@ -156,7 +164,7 @@
       gap: 10px;
       font-variant-numeric: tabular-nums;
       font-size: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 10px;
     }
 
     .progress-track {
@@ -234,12 +242,10 @@
     }
     .btn-secondary:hover:not(:disabled) { background: rgba(27, 108, 168, 0.08); color: var(--accent); }
 
-    .panel {
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid rgba(27, 108, 168, 0.14);
-      font-size: 13px;
-    }
+    /* play / stop buttons: compact sizing (scoped so overlay/window buttons keep theirs) */
+    .controls button { font-size: 13px; padding: 8px 20px; }
+    .controls .btn-secondary { padding: 6px 14px; }
+
     .layers {
       display: flex;
       flex-wrap: wrap;
@@ -278,13 +284,20 @@
       width: 100%;
       max-width: 560px;
       margin-top: auto;
-      margin-bottom: 16vh;
-      background: rgba(255, 255, 255, 0.42);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border-radius: 18px;
-      box-shadow: 0 8px 30px rgba(27, 108, 168, 0.16);
-      padding: 16px 20px 12px;
+      margin-bottom: 26vh;
+      /* Liquid glass: keep it see-through by leaning on a heavy blur, not a
+         white film. No brightness boost (that made the panel a lighter patch
+         than the sea behind it); tint + saturation stay near neutral so the
+         glass refracts the same blue it sits on and blends in. */
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
+      backdrop-filter: blur(26px) saturate(1.15);
+      -webkit-backdrop-filter: blur(26px) saturate(1.15);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 22px;
+      box-shadow:
+        0 10px 34px rgba(27, 108, 168, 0.16),
+        inset 0 1px 1px rgba(255, 255, 255, 0.32);
+      padding: 10px 20px 10px;
     }
 
     /* ── Decoration: sky band — clouds ───────────────────────────── */
@@ -424,7 +437,7 @@
     /* ── Narrow window / mobile: drop side decorations, widen controls ── */
     @media (max-width: 640px) {
       .island-bg, .boat-bg, .c3, .s3, .s4, .sf2 { display: none; }
-      .controls-zone { max-width: 100%; margin-bottom: 14vh; }
+      .controls-zone { max-width: 100%; margin-bottom: 23vh; }
       #viz { top: 50%; height: 37vh; }
       .beach { height: 18vh; }
       .shore-glow { bottom: 16vh; height: 10vh; }
@@ -482,6 +495,91 @@
     .win-btn-min::after { content: ""; width: 10px; height: 1.5px; background: currentColor; border-radius: 1px; }
     .win-btn-max::after { content: ""; width: 9px; height: 9px; border: 1.5px solid currentColor; border-radius: 2px; box-sizing: border-box; }
     .win-btn.maximized::after { width: 7px; height: 7px; }
+
+    /* ── Corner entry icons (settings; about can join the group later) ──── */
+    .corner-icons {
+      position: fixed;
+      right: 16px;
+      bottom: 14px;
+      z-index: 900;
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+    .corner-icon {
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.55);
+      box-shadow: 0 2px 10px rgba(27, 108, 168, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+    .corner-icon img {
+      width: 30px;
+      height: 30px;
+      pointer-events: none;
+    }
+    .corner-icon:hover { background: rgba(255, 255, 255, 0.8); transform: scale(1.08); }
+    .corner-icon:active { transform: scale(0.96); }
+
+    /* ── Reusable overlay (settings now; about-style later) ──────────────── */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(13, 59, 87, 0.42);
+      backdrop-filter: blur(2px);
+      padding: 24px;
+    }
+    .overlay[hidden] { display: none; }
+    .overlay-card {
+      position: relative;
+      width: 100%;
+      max-width: 360px;
+      max-height: 82vh;
+      overflow-y: auto;
+      background: var(--panel);
+      border-radius: 18px;
+      box-shadow: 0 12px 40px rgba(13, 59, 87, 0.28);
+      padding: 26px 24px 22px;
+      backdrop-filter: blur(10px);
+    }
+    .overlay-title {
+      margin: 0 0 18px;
+      font-size: 19px;
+      font-weight: 400;
+      text-align: center;
+      color: var(--accent);
+    }
+    .overlay-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--accent);
+    }
+    .overlay-close::after {
+      content: "\2715";
+      font-size: 14px;
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    .overlay-close:hover { background: rgba(27, 108, 168, 0.12); }
+    .overlay .layers { font-size: 14px; }
+    @media (max-width: 480px) {
+      .overlay-card { max-width: none; max-height: 100%; height: 100%; border-radius: 0; }
+    }
   </style>
 </head>
 <body>
@@ -553,19 +651,31 @@
         <button id="stopBtn" class="btn-secondary" disabled>■ 停止</button>
       </div>
 
-      <div class="panel">
-        <div class="layers">
-          <label class="layer"><input type="checkbox" id="layerMusicbox" checked> 八音盒</label>
-          <label class="layer"><input type="checkbox" id="layerPiano" checked> 钢琴</label>
-          <label class="layer"><input type="checkbox" id="layerGuitar" checked> 吉他</label>
-          <label class="layer"><input type="checkbox" id="layerAccomp" checked> 合成伴奏</label>
-        </div>
-        <div class="layers options-group">
-          <label class="layer"><input type="checkbox" id="optHarbor" checked> 码头·海岛航程标记</label>
-        </div>
-      </div>
+      <div class="status" id="status" hidden></div>
+    </div>
+  </div>
 
-      <div class="status" id="status">正在加载旋律数据…</div>
+  <!-- Corner entry icons (grouped; settings for now, about can join later) -->
+  <div class="corner-icons">
+    <button class="corner-icon" id="settingsBtn" title="设置" aria-label="设置">
+      <img src="./src/assets/compass.svg" alt="设置" />
+    </button>
+  </div>
+
+  <!-- Settings overlay: instrument switches + display option -->
+  <div class="overlay" id="settingsOverlay" hidden>
+    <div class="overlay-card" role="dialog" aria-modal="true" aria-label="设置">
+      <button class="overlay-close" id="settingsClose" title="关闭" aria-label="关闭"></button>
+      <h2 class="overlay-title">设置</h2>
+      <div class="layers">
+        <label class="layer"><input type="checkbox" id="layerMusicbox" checked> 八音盒</label>
+        <label class="layer"><input type="checkbox" id="layerPiano" checked> 钢琴</label>
+        <label class="layer"><input type="checkbox" id="layerGuitar" checked> 吉他</label>
+        <label class="layer"><input type="checkbox" id="layerAccomp" checked> 合成伴奏</label>
+      </div>
+      <div class="layers options-group">
+        <label class="layer"><input type="checkbox" id="optHarbor" checked> 码头·海岛航程标记</label>
+      </div>
     </div>
   </div>
 
@@ -589,6 +699,9 @@
       layerGuitar: document.getElementById("layerGuitar"),
       layerAccomp: document.getElementById("layerAccomp"),
       optHarbor: document.getElementById("optHarbor"),
+      settingsBtn: document.getElementById("settingsBtn"),
+      settingsOverlay: document.getElementById("settingsOverlay"),
+      settingsClose: document.getElementById("settingsClose"),
     };
 
     // ---------- State ----------
@@ -611,6 +724,7 @@
     let audioReady = false;    // Tone.start() done + graph built
     let isPlaying = false;
     let isSeeking = false;
+    let pendingSeek = null;    // seek position set before audio is ready; applied on first play
     let lyricLines = [];       // parsed lyrics.json lines
     let curLineIdx = -1;       // currently rendered lyric line index
     let showHarborLabels = true; // progress-bar ends show 码头 / 海岛 instead of time
@@ -672,6 +786,8 @@
     function setStatus(msg, isError) {
       el.status.textContent = msg;
       el.status.classList.toggle("error", !!isError);
+      // finished UI only surfaces problems: normal status stays hidden
+      el.status.hidden = !isError;
     }
 
     // ---------- 1. Load & display melody.json ----------
@@ -995,6 +1111,12 @@
         setStatus("音频初始化失败：" + err.message, true);
         return;
       }
+      // Apply a seek made before the audio graph existed, so playback starts
+      // from where the user dragged the knob rather than from the beginning.
+      if (pendingSeek != null) {
+        Tone.Transport.seconds = pendingSeek;
+        pendingSeek = null;
+      }
       Tone.Transport.start();
       isPlaying = true;
       el.playBtn.textContent = "⏸ 暂停";
@@ -1069,6 +1191,10 @@
         // Tone.Part + Transport re-schedule future notes automatically after seek
         Tone.Transport.seconds = target;
         releaseAllSynths(); // silence notes ringing across the jump
+      } else {
+        // Audio graph not built yet: remember where the user dragged so the
+        // first play() can start from here instead of from 0.
+        pendingSeek = target;
       }
       updateProgressUI(target);
     }
@@ -1098,6 +1224,19 @@
     el.optHarbor.addEventListener("change", () => {
       showHarborLabels = el.optHarbor.checked;
       applyProgressLabels();
+    });
+
+    // ---------- 4b'. Settings overlay ----------
+    function openSettings() { el.settingsOverlay.hidden = false; }
+    function closeSettings() { el.settingsOverlay.hidden = true; }
+    el.settingsBtn.addEventListener("click", openSettings);
+    el.settingsClose.addEventListener("click", closeSettings);
+    // click on the dim backdrop (not the card) closes
+    el.settingsOverlay.addEventListener("click", (e) => {
+      if (e.target === el.settingsOverlay) closeSettings();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !el.settingsOverlay.hidden) closeSettings();
     });
 
     // ---------- 4c. Lyrics (karaoke, per-character) ----------

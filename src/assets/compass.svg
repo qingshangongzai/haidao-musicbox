@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- 外圈黄铜刻度环 -->
+  <circle cx="24" cy="24" r="21" fill="#fbf6ea" stroke="#9c6d42" stroke-width="2.2"/>
+  <circle cx="24" cy="24" r="18" fill="none" stroke="#b07d4e" stroke-width="1" opacity="0.7"/>
+  <!-- 主刻度（四正向加粗，其余细） -->
+  <g stroke="#7a5230" stroke-linecap="round">
+    <line x1="24" y1="4.6" x2="24" y2="8.4" stroke-width="1.6"/>
+    <line x1="24" y1="39.6" x2="24" y2="43.4" stroke-width="1.6"/>
+    <line x1="4.6" y1="24" x2="8.4" y2="24" stroke-width="1.6"/>
+    <line x1="39.6" y1="24" x2="43.4" y2="24" stroke-width="1.6"/>
+    <line x1="10.3" y1="10.3" x2="12.6" y2="12.6" stroke-width="0.9" opacity="0.7"/>
+    <line x1="37.7" y1="10.3" x2="35.4" y2="12.6" stroke-width="0.9" opacity="0.7"/>
+    <line x1="10.3" y1="37.7" x2="12.6" y2="35.4" stroke-width="0.9" opacity="0.7"/>
+    <line x1="37.7" y1="37.7" x2="35.4" y2="35.4" stroke-width="0.9" opacity="0.7"/>
+  </g>
+  <!-- 罗盘面 -->
+  <circle cx="24" cy="24" r="14.5" fill="#eaf5fb"/>
+  <!-- 指针星芒：北红南蓝 -->
+  <path d="M24 9.5 L27.4 24 L24 22 Z" fill="#e0603f"/>
+  <path d="M24 9.5 L20.6 24 L24 22 Z" fill="#f0876a"/>
+  <path d="M24 38.5 L27.4 24 L24 26 Z" fill="#1b6ca8"/>
+  <path d="M24 38.5 L20.6 24 L24 26 Z" fill="#4ba3d3"/>
+  <!-- 中心销钉 -->
+  <circle cx="24" cy="24" r="2.6" fill="#9c6d42"/>
+  <circle cx="24" cy="24" r="1.1" fill="#fbf6ea"/>
+</svg>
