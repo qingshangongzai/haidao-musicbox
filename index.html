@@ -943,25 +943,33 @@
     // Each entry: { start (seconds), instruments: ["musicbox", "piano", "guitar"] }
     // Sections cover the raw melody timeline (pre-offset). The buildParts
     // function filters notes per instrument based on these rules.
+    // Boundaries are aligned to the real vocal timeline (lyrics.json) and
+    // placed inside the silent melody gaps that precede each section, so a
+    // piano/guitar entry's 2s fade-in swell completes before its first note.
+    // The chorus hook "将风帆转向前方去你的海岛" recurs at 74.1 / 147.3 / 237.8s.
     const arrangement = [
-      // Intro: music box alone — opens with signature charm
-      { start: 0,    instruments: ["musicbox"] },
-      // Verse 1a: piano takes over, warm and mellow
-      { start: 13.9, instruments: ["piano"] },
-      // Verse 1b: piano + guitar support, no music box
-      { start: 29.1, instruments: ["piano", "guitar"] },
-      // Chorus 1: music box + piano + guitar, full energy
-      { start: 43.0, instruments: ["musicbox", "piano", "guitar"] },
-      // Verse 2: piano leads again
-      { start: 101.8, instruments: ["piano"] },
-      // Chorus 2: music box + guitar, energetic
-      { start: 115.7, instruments: ["musicbox", "guitar"] },
-      // Bridge: music box solo, intimate
-      { start: 188.6, instruments: ["musicbox"] },
-      // Outro: piano winds down gently
-      { start: 203.2, instruments: ["piano"] },
-      // Finale: all three together — only here for the grand finish
-      { start: 221.4, instruments: ["musicbox", "piano", "guitar"] },
+      // 前奏 Intro (0–16.4s): music box theme (carried by accompaniment)
+      { start: 0,     instruments: ["musicbox"] },
+      // 主歌 1a Verse 1a (16.4s): piano takes over — warm and intimate
+      { start: 14.4,  instruments: ["piano"] },
+      // 主歌 1b Verse 1b (45.5s): guitar joins the piano, building toward the hook
+      { start: 43.5,  instruments: ["piano", "guitar"] },
+      // 副歌 1 Chorus 1 (74.1s): music box brightens the hook, guitar drives — piano rests
+      { start: 73.0,  instruments: ["musicbox", "guitar"] },
+      // 间奏 1 Interlude 1 (105.9s): music box echoes the intro theme
+      { start: 105.9, instruments: ["musicbox"] },
+      // 主歌 2 Verse 2 (118.2s): piano leads again — intimate
+      { start: 116.0, instruments: ["piano"] },
+      // 副歌 2 Chorus 2 (147.3s): music box + piano — bright with harmonic warmth
+      { start: 147.331, instruments: ["musicbox", "piano"] },
+      // 间奏 2 Interlude 2 (180s): music box theme variation
+      { start: 180.1, instruments: ["musicbox"] },
+      // 桥段 Bridge (205s): piano solo — the lonely, searching valley
+      { start: 203.0, instruments: ["piano"] },
+      // 终曲 Finale (237.8s): all three together — the grand finish
+      { start: 235.5, instruments: ["musicbox", "piano", "guitar"] },
+      // 尾奏 Outro (269.3s): music box bookends the journey
+      { start: 269.7, instruments: ["musicbox"] },
     ];
 
     function instrumentActiveAt(instrument, rawTime) {
@@ -1238,7 +1246,7 @@
           Tone.Transport.schedule(() => {
             if (!layers.piano) return;
             pianoSynth.volume.value = -Infinity;
-            pianoSynth.volume.rampTo(-2, fadeSec);
+            pianoSynth.volume.rampTo(0, fadeSec);  // match music box level (0 dB)
           }, rampStart);
         }
         if (hasGuitar && !prevGuitar) {
@@ -1299,7 +1307,7 @@
       if (synth) synth.volume.value = layers.musicbox ? 0 : -Infinity;
       // Piano & guitar: only force mute when disabled; when enabled,
       // section-entry ramps (scheduled in buildParts) handle the volume.
-      if (pianoSynth) pianoSynth.volume.value = layers.piano ? -2 : -Infinity;
+      if (pianoSynth) pianoSynth.volume.value = layers.piano ? 0 : -Infinity;
       if (guitarSynth) guitarSynth.volume.value = layers.guitar ? -4 : -Infinity;
       refreshAccompVolume(true);  // accomp: zone-aware level (boosted in instrumental sections)
       console.log("layers:", JSON.stringify(layers),
