@@ -666,6 +666,8 @@
     .about-dl > div { display: flex; gap: 8px; }
     .about-dl dt { flex: 0 0 82px; color: rgba(13, 59, 87, 0.58); }
     .about-dl dd { margin: 0; flex: 1; }
+    .about-src-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(27, 108, 168, 0.35); cursor: pointer; }
+    .about-src-link:hover { border-bottom-color: var(--accent); }
     .about-section p { margin: 5px 0; font-size: 13px; line-height: 1.7; }
     .about-list { margin: 5px 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
     .about-list li { margin: 3px 0; }
@@ -822,10 +824,11 @@
           <div><dt>歌曲名称</dt><dd>《航向你的海岛》</dd></div>
           <div><dt>原唱 / 作词</dt><dd>泠鸢yousa</dd></div>
           <div><dt>作曲 / 编曲</dt><dd>Soda纯白</dd></div>
-          <div><dt>MIDI 制作</dt><dd>光予暗</dd></div>
+          <div><dt>MIDI 制作</dt><dd>光予暗（同人扒谱二创）<br><a class="about-src-link" href="https://www.bilibili.com/video/BV1gY4y1F7Uv" data-external>扒谱录屏（含消音伴奏 / MIDI / VSQX 工程文件）</a></dd></div>
           <div><dt>版权归属</dt><dd>泠鸢yousa 及所属版权方</dd></div>
         </dl>
-        <p class="about-note">本应用内置的旋律数据提取自上述 MIDI 文件，仅供同人欣赏学习之用。</p>
+        <p class="about-note">本应用内置的旋律数据提取自上述由同人扒谱制作的 MIDI 文件，仅供同人欣赏学习之用。</p>
+        <p class="about-note">间奏 2 的旋律改编参考了 Tofo 的<a class="about-src-link" href="https://www.bilibili.com/video/BV1QW42197xV" data-external>《光遇〈航向你的海岛〉琴谱（完整简易版）》</a>。</p>
       </div>
 
       <hr class="about-sep" />
@@ -1481,6 +1484,16 @@
     el.openLicenseBtn.addEventListener("click", () => openLicenseViewer("项目许可证", "./LICENSE"));
     el.openThirdPartyBtn.addEventListener("click", () => openLicenseViewer("第三方开源组件许可证", "./THIRD-PARTY-LICENSES"));
     el.licenseViewerClose.addEventListener("click", closeLicenseViewer);
+
+    // External source links: open via the OS default browser (Tauri) or a new tab (plain browser).
+    function openExternal(url) {
+      const internals = window.__TAURI_INTERNALS__;
+      if (internals) internals.invoke("open_external", { url }).catch(() => {});
+      else window.open(url, "_blank", "noopener");
+    }
+    document.querySelectorAll("a[data-external]").forEach((a) => {
+      a.addEventListener("click", (e) => { e.preventDefault(); openExternal(a.href); });
+    });
 
     // click on the dim backdrop (not the card) closes that overlay
     el.settingsOverlay.addEventListener("click", (e) => { if (e.target === el.settingsOverlay) closeSettings(); });

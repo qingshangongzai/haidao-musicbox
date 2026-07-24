@@ -13,10 +13,21 @@ fn get_file_size(path: String) -> u64 {
     std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0)
 }
 
+/// Hand an external http/https link off to the OS default browser.
+#[tauri::command]
+fn open_external(url: String) {
+    if url.starts_with("http://") || url.starts_with("https://") {
+        #[cfg(target_os = "windows")]
+        {
+            let _ = std::process::Command::new("explorer").arg(&url).spawn();
+        }
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![get_file_size])
+        .invoke_handler(tauri::generate_handler![get_file_size, open_external])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
