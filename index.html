@@ -107,29 +107,38 @@
       opacity: 0.42;
       filter: blur(1px);
       text-shadow: 0 1px 6px rgba(255, 255, 255, 0.72);
-      transition: color 0.32s ease, opacity 0.32s ease, filter 0.32s ease,
-        transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+      /* only color/opacity/blur are animated: no size or position change, so
+         the surrounding chars never shift as the highlight moves along */
+      transition: color 0.36s ease, opacity 0.36s ease, filter 0.36s ease;
     }
     /* not yet sung: soft and slightly blurred, receding into the distance */
     .lyrics .char.unsung { opacity: 0.42; filter: blur(1px); }
-    /* already sung: settled into a gently faded accent color */
-    .lyrics .char.sung { color: var(--accent); opacity: 0.55; filter: none; }
-    /* current: a transparent glyph filled by a left-to-right gradient wipe
-       (updated per frame in JS), lifted with a soft breathing glow */
-    .lyrics .char.cur {
+    /* already sung: stays fully dyed in the accent color, so the whole
+       played portion builds up as one continuous colored trail rather than
+       a single highlight hopping from char to char. -webkit-text-fill-color
+       is pinned to the accent so the glyph never blinks transparent for a
+       frame when it hands off from the current char (whose fill is
+       transparent while it is being wiped). */
+    .lyrics .char.sung {
+      color: var(--accent);
+      -webkit-text-fill-color: var(--accent);
       opacity: 1;
       filter: none;
-      font-weight: 500;
+    }
+    /* current: a transparent glyph filled by a left-to-right gradient wipe
+       (updated per frame in JS), emphasized purely by color + a soft steady
+       glow — no scale or weight change, so the line stays perfectly still */
+    .lyrics .char.cur {
+      opacity: 1;
       color: transparent;
       background-clip: text;
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      transform: translateY(-1.5px) scale(1.08);
-      animation: lyricGlow 1.8s ease-in-out infinite;
-    }
-    @keyframes lyricGlow {
-      0%, 100% { filter: drop-shadow(0 1px 4px rgba(27, 108, 168, 0.28)); }
-      50% { filter: drop-shadow(0 2px 8px rgba(75, 163, 211, 0.5)); }
+      /* drop the white glyph shadow here: it would bleed around the
+         transparent-filled glyph and read as a harsh white outline */
+      text-shadow: none;
+      /* a single steady glow, no pulsing animation and no flicker */
+      filter: drop-shadow(0 1px 5px rgba(27, 108, 168, 0.32));
     }
 
     .lyrics.line-enter { animation: lyricFade 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -1206,10 +1215,10 @@
       el.lyrics.classList.add("line-enter");
     }
 
-    // Render the active lyric line for time t. Sung chars settle into a faded
-    // accent color; the current char is filled by a smooth left-to-right
-    // gradient wipe tracking its exact sub-timing; unsung chars stay blurred.
-    // Cheap per frame: the DOM is rebuilt only when the line index changes.
+    // Render the active lyric line for time t. Sung chars stay fully dyed in
+    // the accent color; the current char is washed left→right by a feathered
+    // wave with a bright aqua crest tracking its exact sub-timing; unsung
+    // chars stay blurred. Cheap per frame: DOM is rebuilt only on line change.
     function renderLyrics(t) {
       if (!lyricLines.length) return;
       const idx = pickLineIndex(t);
@@ -1231,11 +1240,24 @@
           if (span.style.backgroundImage) span.style.backgroundImage = "";
         } else if (t >= start) {
           if (span.className !== "char cur") span.className = "char cur";
-          // smooth karaoke wipe: fill the glyph left→right by sub-char progress
+          // Karaoke wipe styled like a little wave washing over the glyph:
+          // a soft feathered edge (not a hard cut) lets the fill flow in, and a
+          // bright aqua "crest" rides the leading edge for a lively shimmer.
+          // The crest color eases from aqua back to the accent as the char
+          // finishes, so the handoff to the solid "sung" color is seamless.
           const p = Math.max(0, Math.min(1, (t - start) / Math.max(end - start, 1e-3)));
-          const pct = (p * 100).toFixed(1);
+          const pct = p * 100;
+          const feather = 7;                          // half-width of soft edge, %
+          const l = Math.max(0, pct - feather).toFixed(1);
+          const c = pct.toFixed(1);
+          const r = Math.min(100, pct + feather).toFixed(1);
+          const cr = Math.round(150 + (27 - 150) * p); // aqua(150,215,238) -> accent(27,108,168)
+          const cg = Math.round(215 + (108 - 215) * p);
+          const cb = Math.round(238 + (168 - 238) * p);
           span.style.backgroundImage =
-            "linear-gradient(90deg, var(--lyric-fill) " + pct + "%, var(--lyric-idle) " + pct + "%)";
+            "linear-gradient(90deg, var(--lyric-fill) " + l + "%, " +
+            "rgb(" + cr + "," + cg + "," + cb + ") " + c + "%, " +
+            "var(--lyric-idle) " + r + "%)";
         } else {
           if (span.className !== "char unsung") span.className = "char unsung";
           if (span.style.backgroundImage) span.style.backgroundImage = "";
