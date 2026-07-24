@@ -1,24 +1,28 @@
-"""Recompose the two interludes in accompaniment.json from the INTRO theme.
+"""Recompose the two interludes in accompaniment.json.
 
-Key insight (confirmed by listening to the original): the interludes are
-arrangements of the INTRO. The intro melody lives entirely in the intro section
+Key insight (confirmed by listening to the original): interlude 1 is an
+arrangement of the INTRO. The intro melody lives entirely in the intro section
 of accompaniment.json (melody.json has no intro notes); its buried top voice is
-a gentle rocking figure that both interludes reuse:
+a gentle rocking figure that interlude 1 reuses:
 
     theme cell (2 bars):  D5 E5 D5 E5 D5 E5 G5 E5   (G5 = syncopated peak)
-    cadence (2 bars):     D5 E5 D5 E5 D5 G5 E5 D5 C5 (resolves to C5)
-    harmony:              C - Am alternating (i-vi rocking)
+    cadence (2 bars):     D5 E5 ... resolves to C5
+    harmony:              C - G alternating (D stays consonant on both;
+                          C-Am would leave D on Am's dissonant 11th)
 
 Earlier attempts (cleaning the messy piano-cover transcription, or quoting the
-chorus) were wrong because the interludes belong to the INTRO, not the chorus.
+chorus) were wrong because interlude 1 belongs to the INTRO, not the chorus.
 This script discards the transcribed interlude notes and writes fresh lines
-from the intro theme, harmonised with C/Am (+ a G dominant lead-back at the end
-of interlude 2), over a soft low broken-chord accompaniment.
+over a soft low broken-chord accompaniment.
 
-  INTERLUDE 1 (105.5-118.2s, 7 bars): theme x1 (cell, cell, cadence) then a
-      bar of breath before the verse voice enters on C4.
-  INTERLUDE 2 (180.0-205.1s, 14 bars): theme x2, then a descending scale over G
-      that lands on the leading tone, resolving into the outro voice (B3->C4).
+  INTERLUDE 1 (~103.7-118.2s): the intro rocking theme (cell, cell, extended
+      cadence), harmonised C-G. Starts one bar early to fill the idle gap; the
+      last iteration is drawn out onto a rolled C-major chord, then a B4-A4-G4
+      descent leads back to the verse C4.
+  INTERLUDE 2 (~176.4-205.1s): transcribed from the user's jianpu screenshots
+      (a piano-score video, see JIANPU_INT2), rendered as block chords at a
+      fixed step; notes above E5 are dropped an octave to match the song's
+      register, with an F4-E4-D4 tail resolving into the outro voice (B3->C4).
 
 Everything outside the two interlude windows is untouched. Re-run after
 scripts/transcribe_interludes.py to reproduce.
@@ -79,7 +83,6 @@ INT1 = {
     "down": 103.686, "win": (103.4, 118.235),
     "score": [(CELL, 0.0), (CELL, 8.0), (CADENCE_EXT, 16.0)],
     "chords": ["C", "G", "C", "G", "C", "G", "C", "C"],   # C-G (D always consonant)
-    "wind": [],
 }
 INT2 = {
     # Interlude 2 = the user's jianpu screenshots (see JIANPU_INT2). Block
@@ -129,23 +132,12 @@ def build_melody(spec):
         for t, p, d, v in spec.get("tail", []):
             out.append(note(p, t, d, v))
         return out
-    # Interlude 2 (old): explicit recovered-variation melody at absolute times.
-    if "melody_abs" in spec:
-        out = []
-        for t, pitch, dur in spec["melody_abs"]:
-            vel = 0.64 if pitch >= 74 else (0.6 if pitch >= 71 else 0.58)
-            out.append(note(pitch, t, dur, vel))
-        return out
     down = spec["down"]
     out = []
     for motif, start_beat in spec["score"]:
         for off, pitch, dur in motif:
             t = down + (start_beat + off) * BEAT
             out.append(note(pitch, t, dur * BEAT * 0.96, mel_vel(pitch)))
-    for off, pitch, dur in spec["wind"]:
-        t = down + off * BEAT
-        vel = 0.56 - (off - 48.0) * 0.02        # gentle taper
-        out.append(note(pitch, t, dur * BEAT * 0.96, max(vel, 0.42)))
     return out
 
 
