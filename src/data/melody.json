@@ -6,8 +6,6 @@
     "ppq": 96,
     "durationSeconds": 283.106,
     "trackSource": "MIDI Out",
-    "backingTrack": "src/assets/backing.mp3",
-    "backingVolumeDb": -15,
     "synth": {
       "type": "Sampler",
       "sampleUrls": {

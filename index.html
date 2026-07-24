@@ -558,7 +558,6 @@
           <label class="layer"><input type="checkbox" id="layerMusicbox" checked> 八音盒</label>
           <label class="layer"><input type="checkbox" id="layerPiano" checked> 钢琴</label>
           <label class="layer"><input type="checkbox" id="layerGuitar" checked> 吉他</label>
-          <label class="layer"><input type="checkbox" id="layerBacking" checked> 原曲伴奏</label>
           <label class="layer"><input type="checkbox" id="layerAccomp" checked> 合成伴奏</label>
         </div>
         <div class="layers options-group">
@@ -588,7 +587,6 @@
       layerMusicbox: document.getElementById("layerMusicbox"),
       layerPiano: document.getElementById("layerPiano"),
       layerGuitar: document.getElementById("layerGuitar"),
-      layerBacking: document.getElementById("layerBacking"),
       layerAccomp: document.getElementById("layerAccomp"),
       optHarbor: document.getElementById("optHarbor"),
     };
@@ -597,25 +595,19 @@
     let melody = null;         // parsed melody.json
     let accompNotes = [];      // parsed accompaniment array
     let melodyDuration = 0;    // meta.durationSeconds
-    let totalDuration = 0;     // effective timeline length (max of melody+offset, backing)
+    let totalDuration = 0;     // effective timeline length (melody duration)
     let synth = null;          // Tone.Sampler or Tone.PolySynth (music box)
     let pianoSynth = null;     // Tone.PolySynth (piano)
     let guitarSynth = null;    // Tone.PolySynth (guitar)
     let accompSynth = null;   // Tone.Sampler (accompaniment: piano timbre)
     let accompVolumeDb = -9;   // accompaniment bed volume (from meta.accompSynth)
     let accompSoloDb = -3;     // boosted volume in instrumental sections (intro/interludes/outro)
-    let player = null;         // Tone.Player (original backing mp3)
     let output = null;         // Tone.Limiter -> destination (mix safety)
     let analyser = null;       // Tone.Analyser
     let part = null;           // Tone.Part (music box melody)
     let pianoPart = null;      // Tone.Part (piano melody)
     let guitarPart = null;     // Tone.Part (guitar melody)
     let accompPart = null;     // Tone.Part (accompaniment)
-    let backingUrl = null;     // encoded url of backing mp3
-    let backingLoaded = false; // player buffer ready
-    let backingDuration = 0;   // player.buffer.duration
-    let melodyOffset = 0;      // seconds the melody (and synth accomp) is delayed vs backing
-    let backingStretch = 1;    // melody time-scale to match the recording tempo
     let audioReady = false;    // Tone.start() done + graph built
     let isPlaying = false;
     let isSeeking = false;
@@ -624,7 +616,7 @@
     let showHarborLabels = true; // progress-bar ends show 码头 / 海岛 instead of time
 
     // layer enable flags (mirror the checkboxes)
-    const layers = { musicbox: true, piano: true, guitar: true, backing: true, accomp: true };
+    const layers = { musicbox: true, piano: true, guitar: true, accomp: true };
 
     // ── Arrangement: which instrument plays which section ──────────────
     // Each entry: { start (seconds), instruments: ["musicbox", "piano", "guitar"] }
@@ -669,12 +661,6 @@
       if (accompSynth) accompSynth.releaseAll();
     }
 
-    // The melody is always delayed by melodyOffset so the intro silence is
-    // preserved regardless of whether the backing track layer is enabled.
-    function currentOffset() {
-      return melodyOffset;
-    }
-
     // ---------- Helpers ----------
     function formatTime(sec) {
       if (!isFinite(sec) || sec < 0) sec = 0;
@@ -708,19 +694,10 @@
           } catch (_) { /* optional */ }
         }
         melodyDuration = Number(data.meta.durationSeconds) || 0;
-        backingStretch = Number(data.meta.backingStretch) || 1;
-        melodyOffset = Number(data.meta.backingOffset) || 0;
         recomputeDuration();
 
         el.playBtn.disabled = false;
         setStatus("旋律数据已识别，主旋律 " + data.notes.length + " 音符。点击播放开始验证。");
-
-        // Preload the original backing track (if referenced) so its duration
-        // is known before playback and first-play latency stays low.
-        if (data.meta.backingTrack) {
-          backingUrl = "./" + encodeURI(data.meta.backingTrack);
-          setupBackingPlayer(data.meta);
-        }
       } catch (err) {
         console.error(err);
         setStatus("melody.json 加载或解析失败：" + err.message + "（请通过本地 HTTP 服务器打开本页面）", true);
@@ -728,34 +705,9 @@
     }
 
     function recomputeDuration() {
-      // Show the actual musical length: backing duration when available,
-      // otherwise melody-only duration. The offset is internal scheduling,
-      // not part of the song length.
-      totalDuration = backingLoaded ? backingDuration : melodyDuration * backingStretch;
+      // The song length is simply the melody duration (pure synthesis playback).
+      totalDuration = melodyDuration;
       if (!showHarborLabels) el.totTime.textContent = formatTime(totalDuration);
-    }
-
-    function setupBackingPlayer(meta) {
-      setStatus("正在预加载原曲伴奏(mp3)…");
-      player = new Tone.Player({
-        url: backingUrl,
-        onload: () => {
-          backingLoaded = true;
-          backingDuration = player.buffer.duration;
-          recomputeDuration();
-          setStatus("已就绪：主旋律 + 原曲伴奏(mp3, " + backingDuration.toFixed(1) + "s)。人声轨互相关自动对齐。");
-        },
-        onerror: (e) => {
-          console.error(e);
-          player = null;
-          layers.backing = false;
-          el.layerBacking.checked = false;
-          el.layerBacking.disabled = true;
-          setStatus("原曲伴奏加载失败，将仅播放合成音。", true);
-        },
-      });
-      const volDb = Number(meta.backingVolumeDb);
-      if (isFinite(volDb)) player.volume.value = volDb;
     }
 
     // ---------- 2. Build audio graph (lazy, on first play) ----------
@@ -898,22 +850,12 @@
         accompSynth.connect(analyser);
       }
 
-      // Original backing track: sync to Transport so it follows play/pause/seek.
-      if (player) {
-        player.connect(analyser);
-        await Tone.loaded();          // ensure the mp3 buffer is decoded
-        player.sync().start(0);       // backing anchored at transport 0
-      }
-
       buildParts();
       applyLayers();
       audioReady = true;
     }
 
     function buildParts() {
-      const off = currentOffset();
-      const sc = backingStretch;
-
       // Filter raw melody notes per instrument based on arrangement.
       // Piano and guitar are slightly delayed (ms) to create natural
       // layering — like real players breathing behind the beat.
@@ -922,18 +864,18 @@
 
       const musicboxNotes = melody.notes
         .filter((n) => instrumentActiveAt("musicbox", n.time))
-        .map((n) => [n.time * sc + off, n]);
+        .map((n) => [n.time, n]);
       const pianoNotes = melody.notes
         .filter((n) => instrumentActiveAt("piano", n.time))
-        .map((n) => [n.time * sc + off + pianoLag, n]);
+        .map((n) => [n.time + pianoLag, n]);
       const guitarNotes = melody.notes
         .filter((n) => instrumentActiveAt("guitar", n.time))
-        .map((n) => [n.time * sc + off + guitarLag, n]);
+        .map((n) => [n.time + guitarLag, n]);
 
       if (part) { part.dispose(); }
       if (musicboxNotes.length) {
         part = new Tone.Part((time, note) => {
-          synth.triggerAttackRelease(note.name, note.duration * sc, time, note.velocity);
+          synth.triggerAttackRelease(note.name, note.duration, time, note.velocity);
         }, musicboxNotes);
         part.start(0);
       }
@@ -941,7 +883,7 @@
       if (pianoPart) { pianoPart.dispose(); }
       if (pianoNotes.length) {
         pianoPart = new Tone.Part((time, note) => {
-          pianoSynth.triggerAttackRelease(note.name, note.duration * sc, time, note.velocity);
+          pianoSynth.triggerAttackRelease(note.name, note.duration, time, note.velocity);
         }, pianoNotes);
         pianoPart.start(0);
       }
@@ -949,7 +891,7 @@
       if (guitarPart) { guitarPart.dispose(); }
       if (guitarNotes.length) {
         guitarPart = new Tone.Part((time, note) => {
-          guitarSynth.triggerAttackRelease(note.name, note.duration * sc, time, note.velocity);
+          guitarSynth.triggerAttackRelease(note.name, note.duration, time, note.velocity);
         }, guitarNotes);
         guitarPart.start(0);
       }
@@ -962,7 +904,7 @@
       const preLag = 0.05;     // 50ms head-start
       let prevPiano = false, prevGuitar = false;
       for (const sec of arrangement) {
-        const t = sec.start * sc + off;
+        const t = sec.start;
         if (t < 0) continue;
 
         const hasPiano = sec.instruments.includes("piano");
@@ -993,8 +935,8 @@
       if (accompSynth && accompNotes.length) {
         // Accompaniment plays from t=0 (no offset) so it fills the intro.
         accompPart = new Tone.Part((time, note) => {
-          accompSynth.triggerAttackRelease(note.name, note.duration * sc, time, note.velocity);
-        }, accompNotes.map((n) => [n.time * sc, n]));
+          accompSynth.triggerAttackRelease(note.name, note.duration, time, note.velocity);
+        }, accompNotes.map((n) => [n.time, n]));
         accompPart.start(0);
       }
     }
@@ -1037,13 +979,11 @@
       if (pianoSynth) pianoSynth.volume.value = layers.piano ? -2 : -Infinity;
       if (guitarSynth) guitarSynth.volume.value = layers.guitar ? -4 : -Infinity;
       refreshAccompVolume(true);  // accomp: zone-aware level (boosted in instrumental sections)
-      if (player) player.volume.value = layers.backing ? -15 : -Infinity;
       console.log("layers:", JSON.stringify(layers),
         "| musicbox vol:", synth ? synth.volume.value : "N/A",
         "| piano vol:", pianoSynth ? pianoSynth.volume.value : "N/A",
         "| guitar vol:", guitarSynth ? guitarSynth.volume.value : "N/A",
-        "| accomp vol:", accompSynth ? accompSynth.volume.value : "N/A",
-        "| backing vol:", player ? player.volume.value : "N/A");
+        "| accomp vol:", accompSynth ? accompSynth.volume.value : "N/A");
     }
 
     // ---------- 3. Transport / playback control ----------
@@ -1154,11 +1094,6 @@
     el.layerMusicbox.addEventListener("change", () => { layers.musicbox = el.layerMusicbox.checked; applyLayers(); });
     el.layerPiano.addEventListener("change", () => { layers.piano = el.layerPiano.checked; applyLayers(); });
     el.layerGuitar.addEventListener("change", () => { layers.guitar = el.layerGuitar.checked; applyLayers(); });
-    el.layerBacking.addEventListener("change", () => {
-      layers.backing = el.layerBacking.checked;
-      applyLayers();
-      recomputeDuration();
-    });
     el.layerAccomp.addEventListener("change", () => { layers.accomp = el.layerAccomp.checked; applyLayers(); });
     el.optHarbor.addEventListener("change", () => {
       showHarborLabels = el.optHarbor.checked;
@@ -1166,11 +1101,9 @@
     });
 
     // ---------- 4c. Lyrics (karaoke, per-character) ----------
-    // Lyric timestamps live on the recording timeline, which the backing track
-    // is anchored to at transport 0 (player.sync().start(0)). With the current
-    // MIDI the melody carries no offset (melodyOffset = 0, backingStretch = 1),
-    // so lyric times map directly onto Tone.Transport.seconds — no off/sc
-    // correction is needed here.
+    // The melody and accompaniment are both scheduled from transport 0, so
+    // lyric timestamps map directly onto Tone.Transport.seconds — no offset
+    // or time-scale correction is needed here.
     async function loadLyrics() {
       try {
         const res = await fetch("./src/data/lyrics.json", { cache: "no-store" });
