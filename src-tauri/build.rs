@@ -9,5 +9,9 @@
 // See the Mulan PSL v2 for more details.
 
 fn main() {
+    // tauri-build 默认不监听 icons/icon.ico 的内容变化，导致改了图标后
+    // 增量构建不会重新嵌入 Windows 可执行文件图标。显式声明监听，确保
+    // icon.ico 更新后强制重编图标资源。
+    println!("cargo:rerun-if-changed=icons/icon.ico");
     tauri_build::build()
 }
