@@ -699,6 +699,12 @@
       user-select: text;
     }
     .license-text::selection { background: rgba(27, 108, 168, 0.25); }
+    /* Prose mode for the dev-log: body font instead of monospace, looser leading */
+    .license-text.prose {
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.9;
+    }
     @media (max-width: 480px) {
       .overlay-card { max-width: none; max-height: 100%; height: 100%; border-radius: 0; }
     }
@@ -854,6 +860,16 @@
       <hr class="about-sep" />
 
       <div class="about-section">
+        <h3>开发者的话</h3>
+        <p class="about-note">关于为什么做这个小玩意、做的过程里碰到的麻烦，以及一些和海岛有关的私人念叨……都写在这篇日志里了。</p>
+        <div class="about-actions" style="margin-top: 8px;">
+          <button class="about-link-btn" id="openDevlogBtn">阅读开发日志</button>
+        </div>
+      </div>
+
+      <hr class="about-sep" />
+
+      <div class="about-section">
         <h3>非商业使用声明与许可证</h3>
         <p>本项目以《海岛八音盒》非商业同人作品许可证（版本 1.0）进行许可；以下为要点摘要，完整条款以 <code>LICENSE</code> 文件为准。</p>
         <ul class="about-list">
@@ -923,6 +939,7 @@
       aboutBtn: document.getElementById("aboutBtn"),
       aboutOverlay: document.getElementById("aboutOverlay"),
       aboutClose: document.getElementById("aboutClose"),
+      openDevlogBtn: document.getElementById("openDevlogBtn"),
       openLicenseBtn: document.getElementById("openLicenseBtn"),
       openThirdPartyBtn: document.getElementById("openThirdPartyBtn"),
       licenseViewer: document.getElementById("licenseViewer"),
@@ -1431,18 +1448,20 @@
     function closeAbout() { el.aboutOverlay.hidden = true; }
     function closeLicenseViewer() { el.licenseViewer.hidden = true; }
 
-    // Load a plain-text license file into the reusable viewer sub-window.
-    async function openLicenseViewer(title, fileName) {
+    // Load a bundled plain-text file (license / dev log) into the reusable
+    // viewer sub-window; `prose` switches the body to prose typography.
+    async function openLicenseViewer(title, fileName, prose) {
       el.licenseViewerTitle.textContent = title;
       el.licenseViewerBody.textContent = "正在加载\u2026";
+      el.licenseViewerBody.classList.toggle("prose", !!prose);
       el.licenseViewer.hidden = false;
       el.licenseViewerBody.scrollTop = 0;
       try {
         el.licenseViewerBody.textContent = await tauri.invoke("read_license", { name: fileName });
       } catch (err) {
-        console.warn("许可证文本加载失败：", fileName, err.message || err);
+        console.warn("内置文本加载失败：", fileName, err.message || err);
         el.licenseViewerBody.textContent =
-          "许可证文本加载失败。\n\n完整条款请查阅项目根目录的 " + fileName + " 文件。";
+          "文本加载失败。\n\n完整内容请查阅项目根目录的 " + fileName + " 文件。";
       }
     }
 
@@ -1450,6 +1469,7 @@
     el.settingsClose.addEventListener("click", closeSettings);
     el.aboutBtn.addEventListener("click", openAbout);
     el.aboutClose.addEventListener("click", closeAbout);
+    el.openDevlogBtn.addEventListener("click", () => openLicenseViewer("开发日志", "开发日志.txt", true));
     el.openLicenseBtn.addEventListener("click", () => openLicenseViewer("项目许可证", "LICENSE"));
     el.openThirdPartyBtn.addEventListener("click", () => openLicenseViewer("第三方开源组件许可证", "THIRD-PARTY-LICENSES"));
     el.licenseViewerClose.addEventListener("click", closeLicenseViewer);

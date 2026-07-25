@@ -291,13 +291,14 @@ fn open_external(url: String) {
     }
 }
 
-/// Read a bundled license file by name (compiled into the binary via include_str!).
+/// Read a bundled text file (license / dev log) by name (compiled into the binary via include_str!).
 #[tauri::command]
 fn read_license(name: String) -> Result<String, String> {
     match name.as_str() {
         "LICENSE" => Ok(include_str!("../../LICENSE").to_string()),
         "THIRD-PARTY-LICENSES" => Ok(include_str!("../../THIRD-PARTY-LICENSES").to_string()),
-        _ => Err("未知许可证文件".into()),
+        "开发日志.txt" => Ok(include_str!("../../开发日志.txt").to_string()),
+        _ => Err("未知内置文本文件".into()),
     }
 }
 
