@@ -1242,7 +1242,8 @@
       // Schedule fade-in ramps when instruments enter a new section.
       // The ramp fires 50ms BEFORE the section boundary so the volume
       // reset to silence wins the race against the first note trigger.
-      Tone.Transport.clear();  // clear any stale scheduled events from previous build
+      // (buildParts runs exactly once per session — guarded by audioReady —
+      // so no stale-schedule cleanup is needed here.)
       const fadeSec = 2.0;
       const preLag = 0.05;     // 50ms head-start
       let prevPiano = false, prevGuitar = false;
