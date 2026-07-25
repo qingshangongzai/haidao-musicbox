@@ -200,6 +200,7 @@
       border-radius: 999px;
       background: rgba(27, 108, 168, 0.12);
       cursor: pointer;
+      touch-action: none; /* 触屏拖拽 seek 时禁止浏览器手势接管 pointermove */
     }
 
     .progress-fill {
@@ -458,16 +459,6 @@
       25% { transform: translateX(-5px) rotate(-7deg); }
       50% { transform: translateX(3px) rotate(-2deg); }
       75% { transform: translateX(-2px) rotate(-6deg); }
-    }
-
-    /* ── Narrow window / mobile: drop side decorations, widen controls ── */
-    @media (max-width: 640px) {
-      .island-bg, .boat-bg, .c3, .s3, .s4, .sf2 { display: none; }
-      .controls-zone { max-width: 100%; margin-bottom: 23vh; }
-      #viz { top: 50%; height: 37vh; }
-      .beach { height: 18vh; }
-      .shore-glow { bottom: 16vh; height: 10vh; }
-      .lyrics { font-size: 22px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -896,6 +887,17 @@
   <script>
     "use strict";
 
+    // 桌面独占应用：Tauri IPC 句柄恒存在。非 Tauri 环境（浏览器直接打开）
+    // 不受支持——仅提示后中止，不再为其铺设任何降级分支。
+    const tauri = window.__TAURI_INTERNALS__;
+    if (!tauri) {
+      const s = document.getElementById("status");
+      s.textContent = "请在桌面应用中运行本程序。";
+      s.classList.add("error");
+      s.hidden = false;
+      throw new Error("Tauri runtime not available");
+    }
+
     // ---------- DOM ----------
     const el = {
       lyrics: document.getElementById("lyrics"),
@@ -1001,62 +1003,22 @@
 
     // ---------- 1. Load song data (melody + accompaniment + lyrics) ----------
     async function loadSongData() {
-      const internals = window.__TAURI_INTERNALS__;
-      if (internals) {
-        // Tauri environment: single IPC call for validated bundle
-        try {
-          const bundle = await internals.invoke("load_song_data");
-          melody = bundle.melody;
-          accompNotes = bundle.accompaniment;
-          melodyDuration = bundle.totalDuration;
-          arrangement = bundle.arrangement.sections;
-          instrumentalSections = bundle.arrangement.instrumentalSections;
-          recomputeDuration();
-          lyricLines = Array.isArray(bundle.lyrics.lines) ? bundle.lyrics.lines : [];
-          renderLyrics(0);
-          el.playBtn.disabled = false;
-          setStatus("旋律数据已识别，主旋律 " + melody.notes.length + " 音符。点击播放开始验证。");
-        } catch (err) {
-          console.error(err);
-          setStatus("歌曲数据加载失败：" + (err.message || err) + "（Rust 后端错误）", true);
-        }
-      } else {
-        // Browser fallback: 3 separate fetch calls
-        try {
-          const res = await fetch("./src/data/melody.json", { cache: "no-store" });
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          const data = await res.json();
-          if (!data || !data.meta || !Array.isArray(data.notes)) {
-            throw new Error("JSON 结构不合法：缺少 meta 或 notes");
-          }
-          melody = data;
-          accompNotes = Array.isArray(data.accompaniment) ? data.accompaniment : [];
-          if (!accompNotes.length) {
-            try {
-              const accRes = await fetch("./src/data/accompaniment.json", { cache: "no-store" });
-              if (accRes.ok) { accompNotes = await accRes.json(); }
-            } catch (_) { /* optional */ }
-          }
-          melodyDuration = Number(data.meta.durationSeconds) || 0;
-          recomputeDuration();
-          el.playBtn.disabled = false;
-          setStatus("旋律数据已识别，主旋律 " + data.notes.length + " 音符。点击播放开始验证。");
-        } catch (err) {
-          console.error(err);
-          setStatus("melody.json 加载或解析失败：" + err.message + "（请通过本地 HTTP 服务器打开本页面）", true);
-        }
-        // Lyrics (browser fallback)
-        try {
-          const res = await fetch("./src/data/lyrics.json", { cache: "no-store" });
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          const data = await res.json();
-          lyricLines = Array.isArray(data.lines) ? data.lines : [];
-          renderLyrics(0);
-        } catch (err) {
-          console.warn("歌词加载失败，已隐藏歌词层：", err.message);
-          lyricLines = [];
-          el.lyrics.style.display = "none";
-        }
+      // Single IPC call for the Rust-validated song bundle.
+      try {
+        const bundle = await tauri.invoke("load_song_data");
+        melody = bundle.melody;
+        accompNotes = bundle.accompaniment;
+        melodyDuration = bundle.totalDuration;
+        arrangement = bundle.arrangement.sections;
+        instrumentalSections = bundle.arrangement.instrumentalSections;
+        recomputeDuration();
+        lyricLines = Array.isArray(bundle.lyrics.lines) ? bundle.lyrics.lines : [];
+        renderLyrics(0);
+        el.playBtn.disabled = false;
+        setStatus("旋律数据已识别，主旋律 " + melody.notes.length + " 音符。点击播放开始验证。");
+      } catch (err) {
+        console.error(err);
+        setStatus("歌曲数据加载失败：" + (err.message || err) + "（Rust 后端错误）", true);
       }
     }
 
@@ -1088,16 +1050,14 @@
       await Tone.start(); // unlock AudioContext via user gesture
 
       // Fetch Rust-preprocessed samples for this AudioContext's sample rate.
-      const internals = window.__TAURI_INTERNALS__;
+      // On IPC/decode failure the FM synthesis fallback below still plays.
       let samplePayload = null;
-      if (internals) {
-        try {
-          samplePayload = await internals.invoke("load_samples", {
-            targetSampleRate: Math.round(Tone.getContext().sampleRate),
-          });
-        } catch (e) {
-          console.error("load_samples failed; falling back to synthesis:", e);
-        }
+      try {
+        samplePayload = await tauri.invoke("load_samples", {
+          targetSampleRate: Math.round(Tone.getContext().sampleRate),
+        });
+      } catch (e) {
+        console.error("load_samples failed; falling back to synthesis:", e);
       }
       const sampleBuffersFor = (inst) => {
         const notes = samplePayload && samplePayload.instruments
@@ -1111,9 +1071,11 @@
         return Object.keys(buffers).length ? buffers : null;
       };
 
-      const synthCfg = (melody.meta.synth) || {};
-      const attack = Number(synthCfg.attack) || 0.005;
-      const release = Number(synthCfg.release) || 1.2;
+      // Synth configs and their attack/release are required fields already
+      // validated by Rust deserialization — read them directly.
+      const synthCfg = melody.meta.synth;
+      const attack = synthCfg.attack;
+      const release = synthCfg.release;
 
       // Use real music-box samples when available; fall back to FM synthesis.
       const mbBuffers = sampleBuffersFor("musicbox");
@@ -1149,9 +1111,9 @@
 
       // Piano: use physically-modeled samples when available; fall back to
       // triangle-wave poly synth.
-      const pianoCfg = (melody.meta.pianoSynth) || {};
-      const pianoAttack = Number(pianoCfg.attack) || 0.001;
-      const pianoRelease = Number(pianoCfg.release) || 0.6;
+      const pianoCfg = melody.meta.pianoSynth;
+      const pianoAttack = pianoCfg.attack;
+      const pianoRelease = pianoCfg.release;
       const pianoBuffers = sampleBuffersFor("piano");
       if (pianoBuffers) {
         pianoSynth = new Tone.Sampler({
@@ -1173,9 +1135,9 @@
       pianoSynth.connect(analyser);
 
       // Guitar: nylon-string plucked timbre via additive synthesis samples.
-      const guitarCfg = (melody.meta.guitarSynth) || {};
-      const guitarAttack = Number(guitarCfg.attack) || 0.005;
-      const guitarRelease = Number(guitarCfg.release) || 0.8;
+      const guitarCfg = melody.meta.guitarSynth;
+      const guitarAttack = guitarCfg.attack;
+      const guitarRelease = guitarCfg.release;
       const guitarBuffers = sampleBuffersFor("guitar");
       if (guitarBuffers) {
         guitarSynth = new Tone.Sampler({
@@ -1204,15 +1166,16 @@
       // synthesized backing matches the lead instruments. Falls back to a
       // soft FM timbre if the accompSynth sample config is unavailable.
       if (accompNotes.length) {
-        const accompCfg = (melody.meta.accompSynth) || {};
-        accompVolumeDb = isFinite(Number(accompCfg.volumeDb)) ? Number(accompCfg.volumeDb) : -9;
-        accompSoloDb = isFinite(Number(accompCfg.soloVolumeDb)) ? Number(accompCfg.soloVolumeDb) : -3;
+        const accompCfg = melody.meta.accompSynth;
+        // volumeDb / soloVolumeDb are Option<f64> on the Rust side — may be absent
+        accompVolumeDb = accompCfg.volumeDb ?? -9;
+        accompSoloDb = accompCfg.soloVolumeDb ?? -3;
         const accompBuffers = sampleBuffersFor("accomp");
         if (accompBuffers) {
           accompSynth = new Tone.Sampler({
             urls: accompBuffers,
-            attack: Number(accompCfg.attack) || 0.002,
-            release: Number(accompCfg.release) || 0.8,
+            attack: accompCfg.attack,
+            release: accompCfg.release,
             curve: "exponential",
             onload: () => { console.log("Accompaniment (piano) samples ready:", Object.keys(accompBuffers)); },
           });
@@ -1443,8 +1406,7 @@
 
     function seekFromEvent(evt) {
       const rect = el.track.getBoundingClientRect();
-      const clientX = (evt.touches && evt.touches[0]) ? evt.touches[0].clientX : evt.clientX;
-      let ratio = (clientX - rect.left) / rect.width;
+      let ratio = (evt.clientX - rect.left) / rect.width;
       ratio = Math.max(0, Math.min(1, ratio));
       const target = ratio * totalDuration;
       if (audioReady) {
@@ -1459,28 +1421,23 @@
       updateProgressUI(target);
     }
 
-    el.track.addEventListener("mousedown", (e) => {
+    // Pointer events unify mouse and touch (Windows touchscreen drag-seek).
+    el.track.addEventListener("pointerdown", (e) => {
       isSeeking = true;
       seekFromEvent(e);
     });
-    window.addEventListener("mousemove", (e) => {
+    window.addEventListener("pointermove", (e) => {
       if (isSeeking) seekFromEvent(e);
     });
-    window.addEventListener("mouseup", () => { isSeeking = false; });
-
-    // touch support
-    el.track.addEventListener("touchstart", (e) => { isSeeking = true; seekFromEvent(e); }, { passive: true });
-    el.track.addEventListener("touchmove", (e) => { if (isSeeking) seekFromEvent(e); }, { passive: true });
-    el.track.addEventListener("touchend", () => { isSeeking = false; });
+    window.addEventListener("pointerup", () => { isSeeking = false; });
+    window.addEventListener("pointercancel", () => { isSeeking = false; });
 
     el.playBtn.addEventListener("click", togglePlay);
     el.stopBtn.addEventListener("click", stop);
 
     // ---------- 4b. Layer toggles ----------
     function saveSettings() {
-      const internals = window.__TAURI_INTERNALS__;
-      if (!internals) return;
-      internals.invoke("save_settings", { settings: {
+      tauri.invoke("save_settings", { settings: {
         layer_musicbox: layers.musicbox,
         layer_piano: layers.piano,
         layer_guitar: layers.guitar,
@@ -1514,16 +1471,7 @@
       el.licenseViewer.hidden = false;
       el.licenseViewerBody.scrollTop = 0;
       try {
-        const internals = window.__TAURI_INTERNALS__;
-        let text;
-        if (internals) {
-          text = await internals.invoke("read_license", { name: fileName });
-        } else {
-          const res = await fetch("./" + fileName, { cache: "no-store" });
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          text = await res.text();
-        }
-        el.licenseViewerBody.textContent = text;
+        el.licenseViewerBody.textContent = await tauri.invoke("read_license", { name: fileName });
       } catch (err) {
         console.warn("许可证文本加载失败：", fileName, err.message || err);
         el.licenseViewerBody.textContent =
@@ -1539,11 +1487,9 @@
     el.openThirdPartyBtn.addEventListener("click", () => openLicenseViewer("第三方开源组件许可证", "THIRD-PARTY-LICENSES"));
     el.licenseViewerClose.addEventListener("click", closeLicenseViewer);
 
-    // External source links: open via the OS default browser (Tauri) or a new tab (plain browser).
+    // External source links: open via the OS default browser.
     function openExternal(url) {
-      const internals = window.__TAURI_INTERNALS__;
-      if (internals) internals.invoke("open_external", { url }).catch(() => {});
-      else window.open(url, "_blank", "noopener");
+      tauri.invoke("open_external", { url }).catch(() => {});
     }
     document.querySelectorAll("a[data-external]").forEach((a) => {
       a.addEventListener("click", (e) => { e.preventDefault(); openExternal(a.href); });
@@ -1799,12 +1745,10 @@
     window.addEventListener("resize", applyUiScale);
     applyUiScale();
     setupCanvasDPR();
-    // Load persisted user settings (Tauri only; graceful no-op in browser)
+    // Load persisted user settings
     (async () => {
-      const internals = window.__TAURI_INTERNALS__;
-      if (!internals) return;
       try {
-        const s = await internals.invoke("load_settings");
+        const s = await tauri.invoke("load_settings");
         layers.musicbox = s.layer_musicbox;
         layers.piano = s.layer_piano;
         layers.guitar = s.layer_guitar;
@@ -1817,12 +1761,12 @@
         el.layerAccomp.checked = layers.accomp;
         el.optHarbor.checked = showHarborLabels;
         applyProgressLabels();
-      } catch (_) { /* first run or non-Tauri: use defaults */ }
+      } catch (_) { /* first run: no config file yet, use defaults */ }
       // Inject runtime version from Rust backend
       try {
-        const ver = await internals.invoke("get_version");
+        const ver = await tauri.invoke("get_version");
         document.getElementById("aboutVersion").textContent = ver;
-      } catch (_) { /* non-Tauri: version stays blank */ }
+      } catch (_) { /* keep version blank on failure */ }
     })();
     applyProgressLabels();
     requestAnimationFrame(draw);
@@ -1830,32 +1774,27 @@
     loadSongData();
   </script>
 
-  <!-- Frameless-window controls (Tauri). Degrades gracefully in a browser. -->
+  <!-- Frameless-window controls (Tauri) -->
   <script type="module">
     {
-      const titlebar = document.querySelector(".titlebar");
       const internals = window.__TAURI_INTERNALS__;
-      if (!internals) {
-        // Plain browser (direct open or local http preview): no window chrome.
-        if (titlebar) titlebar.style.display = "none";
-      } else {
-        document.addEventListener("contextmenu", (e) => e.preventDefault());
-        const invoke = (cmd) => internals.invoke(cmd);
-        document.getElementById("winMin").addEventListener("click", () => invoke("plugin:window|minimize"));
-        document.getElementById("winClose").addEventListener("click", () => invoke("plugin:window|close"));
-        const maxBtn = document.getElementById("winMax");
-        maxBtn.addEventListener("click", () => invoke("plugin:window|toggle_maximize"));
-        const updateMaxBtn = async () => {
-          try {
-            const maximized = await invoke("plugin:window|is_maximized");
-            maxBtn.classList.toggle("maximized", maximized);
-            maxBtn.title = maximized ? "还原" : "最大化";
-          } catch (_) { /* ignore */ }
-        };
-        window.addEventListener("resize", updateMaxBtn);
-        updateMaxBtn();
-        invoke("plugin:window|show"); // reveal the window once the page is ready (no white flash)
-      }
+      if (!internals) throw new Error("Tauri runtime not available"); // 与主脚本入口守卫同义，快速短路
+      document.addEventListener("contextmenu", (e) => e.preventDefault());
+      const invoke = (cmd) => internals.invoke(cmd);
+      document.getElementById("winMin").addEventListener("click", () => invoke("plugin:window|minimize"));
+      document.getElementById("winClose").addEventListener("click", () => invoke("plugin:window|close"));
+      const maxBtn = document.getElementById("winMax");
+      maxBtn.addEventListener("click", () => invoke("plugin:window|toggle_maximize"));
+      const updateMaxBtn = async () => {
+        try {
+          const maximized = await invoke("plugin:window|is_maximized");
+          maxBtn.classList.toggle("maximized", maximized);
+          maxBtn.title = maximized ? "还原" : "最大化";
+        } catch (_) { /* ignore */ }
+      };
+      window.addEventListener("resize", updateMaxBtn);
+      updateMaxBtn();
+      invoke("plugin:window|show"); // reveal the window once the page is ready (no white flash)
     }
   </script>
 </body>

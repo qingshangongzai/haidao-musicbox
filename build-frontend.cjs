@@ -53,21 +53,10 @@ function copyDir(src, dest) {
   fs.writeFileSync(path.join(OUT, "index.html"), min);
   console.log("Minified index.html:", html.length, "->", min.length);
 
-  // 2. 拷贝运行时资产（采样 WAV / SVG / 字体 / JSON 数据），排除开发用 mp3
+  // 2. 拷贝运行时资产（SVG / 字体 / JSON 数据），排除开发用 mp3
+  //    许可证文本已由 Rust 端 read_license 以 include_str! 编译进二进制，无需拷贝。
   copyDir(path.join(ROOT, "src", "assets"), path.join(OUT, "src", "assets"));
   copyDir(path.join(ROOT, "src", "data"), path.join(OUT, "src", "data"));
-
-  // 3. 拷贝许可证文本到 dist 根（与 index.html 同级），供“关于”页子窗口
-  //    运行时以相对路径 fetch 展示（根目录 LICENSE / THIRD-PARTY-LICENSES）
-  for (const name of ["LICENSE", "THIRD-PARTY-LICENSES"]) {
-    const src = path.join(ROOT, name);
-    if (fs.existsSync(src)) {
-      fs.copyFileSync(src, path.join(OUT, name));
-      console.log("  copied license:", name);
-    } else {
-      console.warn("  missing license file:", name);
-    }
-  }
 
   console.log("Frontend assembled at:", OUT);
 })();
