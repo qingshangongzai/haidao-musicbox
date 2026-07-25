@@ -1474,19 +1474,26 @@
     function closeLicenseViewer() { el.licenseViewer.hidden = true; }
 
     // Load a plain-text license file into the reusable viewer sub-window.
-    async function openLicenseViewer(title, url) {
+    async function openLicenseViewer(title, fileName) {
       el.licenseViewerTitle.textContent = title;
       el.licenseViewerBody.textContent = "正在加载\u2026";
       el.licenseViewer.hidden = false;
       el.licenseViewerBody.scrollTop = 0;
       try {
-        const res = await fetch(url, { cache: "no-store" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        el.licenseViewerBody.textContent = await res.text();
+        const internals = window.__TAURI_INTERNALS__;
+        let text;
+        if (internals) {
+          text = await internals.invoke("read_license", { name: fileName });
+        } else {
+          const res = await fetch("./" + fileName, { cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          text = await res.text();
+        }
+        el.licenseViewerBody.textContent = text;
       } catch (err) {
-        console.warn("许可证文本加载失败：", url, err.message);
+        console.warn("许可证文本加载失败：", fileName, err.message || err);
         el.licenseViewerBody.textContent =
-          "许可证文本加载失败。\n\n完整条款请查阅项目根目录的 " + url.replace("./", "") + " 文件。";
+          "许可证文本加载失败。\n\n完整条款请查阅项目根目录的 " + fileName + " 文件。";
       }
     }
 
@@ -1494,8 +1501,8 @@
     el.settingsClose.addEventListener("click", closeSettings);
     el.aboutBtn.addEventListener("click", openAbout);
     el.aboutClose.addEventListener("click", closeAbout);
-    el.openLicenseBtn.addEventListener("click", () => openLicenseViewer("项目许可证", "./LICENSE"));
-    el.openThirdPartyBtn.addEventListener("click", () => openLicenseViewer("第三方开源组件许可证", "./THIRD-PARTY-LICENSES"));
+    el.openLicenseBtn.addEventListener("click", () => openLicenseViewer("项目许可证", "LICENSE"));
+    el.openThirdPartyBtn.addEventListener("click", () => openLicenseViewer("第三方开源组件许可证", "THIRD-PARTY-LICENSES"));
     el.licenseViewerClose.addEventListener("click", closeLicenseViewer);
 
     // External source links: open via the OS default browser (Tauri) or a new tab (plain browser).

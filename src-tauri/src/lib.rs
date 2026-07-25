@@ -88,6 +88,16 @@ fn open_external(url: String) {
     }
 }
 
+/// Read a bundled license file by name (compiled into the binary via include_str!).
+#[tauri::command]
+fn read_license(name: String) -> Result<String, String> {
+    match name.as_str() {
+        "LICENSE" => Ok(include_str!("../../LICENSE").to_string()),
+        "THIRD-PARTY-LICENSES" => Ok(include_str!("../../THIRD-PARTY-LICENSES").to_string()),
+        _ => Err("未知许可证文件".into()),
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -95,7 +105,8 @@ pub fn run() {
             get_file_size,
             open_external,
             load_settings,
-            save_settings
+            save_settings,
+            read_license
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
