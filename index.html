@@ -842,7 +842,7 @@
           <div><dt>项目名称</dt><dd>海岛八音盒</dd></div>
           <div><dt>开发者</dt><dd>青山公仔</dd></div>
           <div><dt>代码</dt><dd>Qoder（AI Coding）</dd></div>
-          <div><dt>版本号</dt><dd id="aboutVersion">v0.1.0</dd></div>
+          <div><dt>版本号</dt><dd id="aboutVersion"></dd></div>
           <div><dt>项目地址</dt><dd><a class="about-src-link" href="https://gitee.com/qingshangongzai/haidao-musicbox" data-external>gitee.com/qingshangongzai/haidao-musicbox</a></dd></div>
         </dl>
       </div>
@@ -1816,6 +1816,11 @@
         el.optHarbor.checked = showHarborLabels;
         applyProgressLabels();
       } catch (_) { /* first run or non-Tauri: use defaults */ }
+      // Inject runtime version from Rust backend
+      try {
+        const ver = await internals.invoke("get_version");
+        document.getElementById("aboutVersion").textContent = ver;
+      } catch (_) { /* non-Tauri: version stays blank */ }
     })();
     applyProgressLabels();
     requestAnimationFrame(draw);

@@ -208,6 +208,11 @@ fn load_song_data(app: tauri::AppHandle) -> Result<SongBundle, String> {
 // ── Existing commands ────────────────────────────────────────────────────────
 
 #[tauri::command]
+fn get_version() -> String {
+    format!("v{}", env!("CARGO_PKG_VERSION"))
+}
+
+#[tauri::command]
 fn get_file_size(path: String) -> u64 {
     std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0)
 }
@@ -248,7 +253,8 @@ pub fn run() {
             load_settings,
             save_settings,
             read_license,
-            load_song_data
+            load_song_data,
+            get_version
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
