@@ -1443,13 +1443,25 @@
     el.stopBtn.addEventListener("click", stop);
 
     // ---------- 4b. Layer toggles ----------
-    el.layerMusicbox.addEventListener("change", () => { layers.musicbox = el.layerMusicbox.checked; applyLayers(); });
-    el.layerPiano.addEventListener("change", () => { layers.piano = el.layerPiano.checked; applyLayers(); });
-    el.layerGuitar.addEventListener("change", () => { layers.guitar = el.layerGuitar.checked; applyLayers(); });
-    el.layerAccomp.addEventListener("change", () => { layers.accomp = el.layerAccomp.checked; applyLayers(); });
+    function saveSettings() {
+      const internals = window.__TAURI_INTERNALS__;
+      if (!internals) return;
+      internals.invoke("save_settings", { settings: {
+        layer_musicbox: layers.musicbox,
+        layer_piano: layers.piano,
+        layer_guitar: layers.guitar,
+        layer_accomp: layers.accomp,
+        show_harbor_labels: showHarborLabels,
+      }}).catch(() => {});
+    }
+    el.layerMusicbox.addEventListener("change", () => { layers.musicbox = el.layerMusicbox.checked; applyLayers(); saveSettings(); });
+    el.layerPiano.addEventListener("change", () => { layers.piano = el.layerPiano.checked; applyLayers(); saveSettings(); });
+    el.layerGuitar.addEventListener("change", () => { layers.guitar = el.layerGuitar.checked; applyLayers(); saveSettings(); });
+    el.layerAccomp.addEventListener("change", () => { layers.accomp = el.layerAccomp.checked; applyLayers(); saveSettings(); });
     el.optHarbor.addEventListener("change", () => {
       showHarborLabels = el.optHarbor.checked;
       applyProgressLabels();
+      saveSettings();
     });
 
     // ---------- 4b'. Overlays: settings / about / license viewer ----------
@@ -1757,6 +1769,26 @@
     window.addEventListener("resize", applyUiScale);
     applyUiScale();
     setupCanvasDPR();
+    // Load persisted user settings (Tauri only; graceful no-op in browser)
+    (async () => {
+      const internals = window.__TAURI_INTERNALS__;
+      if (!internals) return;
+      try {
+        const s = await internals.invoke("load_settings");
+        layers.musicbox = s.layer_musicbox;
+        layers.piano = s.layer_piano;
+        layers.guitar = s.layer_guitar;
+        layers.accomp = s.layer_accomp;
+        showHarborLabels = s.show_harbor_labels;
+        // sync checkbox UI
+        el.layerMusicbox.checked = layers.musicbox;
+        el.layerPiano.checked = layers.piano;
+        el.layerGuitar.checked = layers.guitar;
+        el.layerAccomp.checked = layers.accomp;
+        el.optHarbor.checked = showHarborLabels;
+        applyProgressLabels();
+      } catch (_) { /* first run or non-Tauri: use defaults */ }
+    })();
     applyProgressLabels();
     requestAnimationFrame(draw);
     requestAnimationFrame(progressLoop);

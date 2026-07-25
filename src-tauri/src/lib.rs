@@ -8,6 +8,70 @@
 // MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 // See the Mulan PSL v2 for more details.
 
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+use tauri::Manager;
+
+// ── User Settings Persistence ────────────────────────────────────────────────
+
+#[derive(Serialize, Deserialize, Clone)]
+struct UserSettings {
+    #[serde(default = "default_true")]
+    layer_musicbox: bool,
+    #[serde(default = "default_true")]
+    layer_piano: bool,
+    #[serde(default = "default_true")]
+    layer_guitar: bool,
+    #[serde(default = "default_true")]
+    layer_accomp: bool,
+    #[serde(default = "default_true")]
+    show_harbor_labels: bool,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+impl Default for UserSettings {
+    fn default() -> Self {
+        Self {
+            layer_musicbox: true,
+            layer_piano: true,
+            layer_guitar: true,
+            layer_accomp: true,
+            show_harbor_labels: true,
+        }
+    }
+}
+
+fn settings_path(app: &tauri::AppHandle) -> PathBuf {
+    app.path().app_config_dir().unwrap().join("settings.json")
+}
+
+#[tauri::command]
+fn load_settings(app: tauri::AppHandle) -> UserSettings {
+    let path = settings_path(&app);
+    std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|contents| serde_json::from_str(&contents).ok())
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+fn save_settings(app: tauri::AppHandle, settings: UserSettings) -> Result<(), String> {
+    let path = settings_path(&app);
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let json = serde_json::to_string_pretty(&settings).map_err(|e| e.to_string())?;
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, json.as_bytes()).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, &path).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+// ── Existing commands ────────────────────────────────────────────────────────
+
 #[tauri::command]
 fn get_file_size(path: String) -> u64 {
     std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0)
@@ -27,7 +91,12 @@ fn open_external(url: String) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![get_file_size, open_external])
+        .invoke_handler(tauri::generate_handler![
+            get_file_size,
+            open_external,
+            load_settings,
+            save_settings
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
