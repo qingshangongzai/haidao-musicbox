@@ -24,6 +24,12 @@ function copyDir(src, dest) {
       console.log("  skip (dev-only):", entry.name);
       continue;
     }
+    // 采样 WAV 已通过 include_bytes! 编译进 Rust 二进制，运行时由
+    // load_samples 交付，无需再随前端发布，避免安装包重复约 2MB。
+    if (entry.isFile() && entry.name.toLowerCase().endsWith(".wav")) {
+      console.log("  skip (embedded in binary):", entry.name);
+      continue;
+    }
     const s = path.join(src, entry.name);
     const d = path.join(dest, entry.name);
     if (entry.isDirectory()) copyDir(s, d);

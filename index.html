@@ -1067,28 +1067,64 @@
     }
 
     // ---------- 2. Build audio graph (lazy, on first play) ----------
+    // Build a ready-to-play Tone buffer from Rust-delivered 16-bit PCM (base64).
+    // Samples arrive trimmed, peak-normalized and resampled to this context's
+    // rate, so no HTTP fetch or WAV decode is required on the JS side.
+    function pcmToToneBuffer(sd) {
+      if (!sd || !(sd.frames > 0)) return null;
+      const bin = atob(sd.pcmBase64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const pcm = new Int16Array(bytes.buffer, 0, sd.frames);
+      const ctx = Tone.getContext().rawContext;
+      const buf = ctx.createBuffer(1, sd.frames, sd.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < sd.frames; i++) ch[i] = pcm[i] / 32768;
+      return new Tone.ToneAudioBuffer(buf);
+    }
+
     async function ensureAudio() {
       if (audioReady) return;
       await Tone.start(); // unlock AudioContext via user gesture
+
+      // Fetch Rust-preprocessed samples for this AudioContext's sample rate.
+      const internals = window.__TAURI_INTERNALS__;
+      let samplePayload = null;
+      if (internals) {
+        try {
+          samplePayload = await internals.invoke("load_samples", {
+            targetSampleRate: Math.round(Tone.getContext().sampleRate),
+          });
+        } catch (e) {
+          console.error("load_samples failed; falling back to synthesis:", e);
+        }
+      }
+      const sampleBuffersFor = (inst) => {
+        const notes = samplePayload && samplePayload.instruments
+          ? samplePayload.instruments[inst] : null;
+        if (!notes) return null;
+        const buffers = {};
+        for (const [note, sd] of Object.entries(notes)) {
+          const b = pcmToToneBuffer(sd);
+          if (b) buffers[note] = b;
+        }
+        return Object.keys(buffers).length ? buffers : null;
+      };
 
       const synthCfg = (melody.meta.synth) || {};
       const attack = Number(synthCfg.attack) || 0.005;
       const release = Number(synthCfg.release) || 1.2;
 
       // Use real music-box samples when available; fall back to FM synthesis.
-      const sampleUrls = synthCfg.sampleUrls;
-      if (sampleUrls && Object.keys(sampleUrls).length > 0) {
-        const urls = {};
-        for (const [note, path] of Object.entries(sampleUrls)) {
-          urls[note] = "./" + encodeURI(path);
-        }
+      const mbBuffers = sampleBuffersFor("musicbox");
+      if (mbBuffers) {
         synth = new Tone.Sampler({
-          urls: urls,
+          urls: mbBuffers,
           attack: attack,
           release: release,
           curve: "exponential",
           onload: () => {
-            console.log("Music-box samples loaded:", Object.keys(urls));
+            console.log("Music-box samples ready:", Object.keys(mbBuffers));
           },
         });
       } else {
@@ -1116,19 +1152,15 @@
       const pianoCfg = (melody.meta.pianoSynth) || {};
       const pianoAttack = Number(pianoCfg.attack) || 0.001;
       const pianoRelease = Number(pianoCfg.release) || 0.6;
-      const pianoUrls = pianoCfg.sampleUrls;
-      if (pianoUrls && Object.keys(pianoUrls).length > 0) {
-        const urls = {};
-        for (const [note, path] of Object.entries(pianoUrls)) {
-          urls[note] = "./" + encodeURI(path);
-        }
+      const pianoBuffers = sampleBuffersFor("piano");
+      if (pianoBuffers) {
         pianoSynth = new Tone.Sampler({
-          urls: urls,
+          urls: pianoBuffers,
           attack: pianoAttack,
           release: pianoRelease,
           curve: "exponential",
           onload: () => {
-            console.log("Piano samples loaded:", Object.keys(urls));
+            console.log("Piano samples ready:", Object.keys(pianoBuffers));
           },
         });
       } else {
@@ -1144,19 +1176,15 @@
       const guitarCfg = (melody.meta.guitarSynth) || {};
       const guitarAttack = Number(guitarCfg.attack) || 0.005;
       const guitarRelease = Number(guitarCfg.release) || 0.8;
-      const guitarUrls = guitarCfg.sampleUrls;
-      if (guitarUrls && Object.keys(guitarUrls).length > 0) {
-        const urls = {};
-        for (const [note, path] of Object.entries(guitarUrls)) {
-          urls[note] = "./" + encodeURI(path);
-        }
+      const guitarBuffers = sampleBuffersFor("guitar");
+      if (guitarBuffers) {
         guitarSynth = new Tone.Sampler({
-          urls: urls,
+          urls: guitarBuffers,
           attack: guitarAttack,
           release: guitarRelease,
           curve: "exponential",
           onload: () => {
-            console.log("Guitar samples loaded:", Object.keys(urls));
+            console.log("Guitar samples ready:", Object.keys(guitarBuffers));
           },
         });
       } else {
@@ -1179,18 +1207,14 @@
         const accompCfg = (melody.meta.accompSynth) || {};
         accompVolumeDb = isFinite(Number(accompCfg.volumeDb)) ? Number(accompCfg.volumeDb) : -9;
         accompSoloDb = isFinite(Number(accompCfg.soloVolumeDb)) ? Number(accompCfg.soloVolumeDb) : -3;
-        const accompUrls = accompCfg.sampleUrls;
-        if (accompUrls && Object.keys(accompUrls).length > 0) {
-          const urls = {};
-          for (const [note, path] of Object.entries(accompUrls)) {
-            urls[note] = "./" + encodeURI(path);
-          }
+        const accompBuffers = sampleBuffersFor("accomp");
+        if (accompBuffers) {
           accompSynth = new Tone.Sampler({
-            urls: urls,
+            urls: accompBuffers,
             attack: Number(accompCfg.attack) || 0.002,
             release: Number(accompCfg.release) || 0.8,
             curve: "exponential",
-            onload: () => { console.log("Accompaniment (piano) samples loaded:", Object.keys(urls)); },
+            onload: () => { console.log("Accompaniment (piano) samples ready:", Object.keys(accompBuffers)); },
           });
         } else {
           accompSynth = new Tone.PolySynth(Tone.FMSynth, {

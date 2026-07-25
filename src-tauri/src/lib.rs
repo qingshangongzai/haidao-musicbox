@@ -8,6 +8,7 @@
 // MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 // See the Mulan PSL v2 for more details.
 
+use base64::Engine as _;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use tauri::Manager;
@@ -197,24 +198,24 @@ struct SongBundle {
     arrangement: ArrangementBundle,
 }
 
+/// Locate the data directory: production (bundled resources) or dev (source tree).
+fn locate_data_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    let resource = app.path().resource_dir().map_err(|e| e.to_string())?;
+    let prod = resource.join("src/data");
+    if prod.join("melody.json").exists() {
+        return Ok(prod);
+    }
+    // Dev mode: CARGO_MANIFEST_DIR is src-tauri/, go up to project root
+    let dev = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../src/data");
+    if dev.join("melody.json").exists() {
+        return Ok(dev);
+    }
+    Err("无法定位歌曲数据目录".into())
+}
+
 #[tauri::command]
 fn load_song_data(app: tauri::AppHandle) -> Result<SongBundle, String> {
-    // Locate the data directory: production (bundled resources) or dev (source tree)
-    let data_dir = {
-        let resource = app.path().resource_dir().map_err(|e| e.to_string())?;
-        let prod_candidate = resource.join("src/data/melody.json");
-        if prod_candidate.exists() {
-            resource.join("src/data")
-        } else {
-            // Dev mode: CARGO_MANIFEST_DIR is src-tauri/, go up to project root
-            let dev = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../src/data");
-            if dev.join("melody.json").exists() {
-                dev
-            } else {
-                return Err("无法定位歌曲数据目录".into());
-            }
-        }
-    };
+    let data_dir = locate_data_dir(&app)?;
 
     // 1. melody.json (required)
     let melody_path = data_dir.join("melody.json");
@@ -288,6 +289,202 @@ fn read_license(name: String) -> Result<String, String> {
     }
 }
 
+// ── Audio Sample Preprocessing ───────────────────────────────────────────────
+//
+// The WAV samples are compiled into the binary (like the license files) so the
+// preprocessing pipeline has guaranteed filesystem-free access. `load_samples`
+// trims trailing silence, peak-normalizes, resamples to the WebView's
+// AudioContext rate, and returns ready-to-use 16-bit PCM (base64) so the front
+// end can build Tone.Sampler buffers without an HTTP fetch or WAV decode.
+
+static SAMPLE_BYTES: &[(&str, &[u8])] = &[
+    ("music-box-C3.wav", include_bytes!("../../src/assets/music-box-C3.wav")),
+    ("music-box-C4.wav", include_bytes!("../../src/assets/music-box-C4.wav")),
+    ("music-box-C5.wav", include_bytes!("../../src/assets/music-box-C5.wav")),
+    ("music-box-C6.wav", include_bytes!("../../src/assets/music-box-C6.wav")),
+    ("piano-C4.wav", include_bytes!("../../src/assets/piano-C4.wav")),
+    ("piano-C5.wav", include_bytes!("../../src/assets/piano-C5.wav")),
+    ("piano-C6.wav", include_bytes!("../../src/assets/piano-C6.wav")),
+    ("piano-C7.wav", include_bytes!("../../src/assets/piano-C7.wav")),
+    ("piano-C8.wav", include_bytes!("../../src/assets/piano-C8.wav")),
+    ("guitar-C3.wav", include_bytes!("../../src/assets/guitar-C3.wav")),
+    ("guitar-C4.wav", include_bytes!("../../src/assets/guitar-C4.wav")),
+    ("guitar-C5.wav", include_bytes!("../../src/assets/guitar-C5.wav")),
+    ("guitar-C6.wav", include_bytes!("../../src/assets/guitar-C6.wav")),
+];
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct SampleData {
+    sample_rate: u32,
+    frames: u32,
+    pcm_base64: String,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct SamplePayload {
+    instruments: std::collections::HashMap<String, std::collections::HashMap<String, SampleData>>,
+}
+
+/// Collapse interleaved multi-channel frames down to a mono buffer.
+fn downmix(interleaved: &[f32], channels: usize) -> Vec<f32> {
+    if channels <= 1 {
+        return interleaved.to_vec();
+    }
+    interleaved
+        .chunks(channels)
+        .map(|c| c.iter().sum::<f32>() / channels as f32)
+        .collect()
+}
+
+/// Drop the near-silent tail (below -60 dBFS) and apply a short fade-out so the
+/// truncation cannot introduce a click.
+fn trim_trailing_silence(buf: &mut Vec<f32>, sample_rate: u32) {
+    const THRESH: f32 = 0.001; // ~-60 dBFS
+    match buf.iter().rposition(|&s| s.abs() > THRESH) {
+        Some(idx) => {
+            let fade = (sample_rate as f32 * 0.02) as usize; // 20 ms
+            let end = (idx + 1 + fade).min(buf.len());
+            buf.truncate(end);
+            let n = buf.len();
+            let fstart = n.saturating_sub(fade);
+            let flen = n - fstart;
+            if flen > 0 {
+                for (k, s) in buf[fstart..].iter_mut().enumerate() {
+                    *s *= 1.0 - k as f32 / flen as f32;
+                }
+            }
+        }
+        None => buf.clear(),
+    }
+}
+
+/// Scale the buffer so its peak sits at `target_peak` (linear amplitude).
+fn peak_normalize(buf: &mut [f32], target_peak: f32) {
+    let peak = buf.iter().fold(0.0f32, |m, &s| m.max(s.abs()));
+    if peak > 1e-6 {
+        let gain = target_peak / peak;
+        for s in buf.iter_mut() {
+            *s *= gain;
+        }
+    }
+}
+
+/// Catmull-Rom (cubic Hermite) resampling to an arbitrary target rate.
+fn resample_cubic(input: &[f32], src_rate: u32, dst_rate: u32) -> Vec<f32> {
+    if input.is_empty() || src_rate == dst_rate {
+        return input.to_vec();
+    }
+    let ratio = src_rate as f64 / dst_rate as f64;
+    let out_len = ((input.len() as f64) / ratio).round() as usize;
+    let n = input.len() as isize;
+    let get = |i: isize| -> f32 { input[i.clamp(0, n - 1) as usize] };
+    let mut out = Vec::with_capacity(out_len);
+    for i in 0..out_len {
+        let pos = i as f64 * ratio;
+        let idx = pos.floor() as isize;
+        let frac = (pos - idx as f64) as f32;
+        let p0 = get(idx - 1);
+        let p1 = get(idx);
+        let p2 = get(idx + 1);
+        let p3 = get(idx + 2);
+        let a = -0.5 * p0 + 1.5 * p1 - 1.5 * p2 + 0.5 * p3;
+        let b = p0 - 2.5 * p1 + 2.0 * p2 - 0.5 * p3;
+        let c = -0.5 * p0 + 0.5 * p2;
+        out.push(((a * frac + b) * frac + c) * frac + p1);
+    }
+    out
+}
+
+/// Full pipeline for one embedded WAV: decode -> trim -> normalize -> resample
+/// -> quantize to 16-bit PCM (base64).
+fn process_sample(wav_bytes: &[u8], target_rate: u32) -> Result<SampleData, String> {
+    let mut reader = hound::WavReader::new(std::io::Cursor::new(wav_bytes))
+        .map_err(|e| format!("WAV 解析失败: {}", e))?;
+    let spec = reader.spec();
+    let channels = (spec.channels as usize).max(1);
+    let src_rate = spec.sample_rate;
+
+    let interleaved: Vec<f32> = match spec.sample_format {
+        hound::SampleFormat::Int => {
+            let scale = (1i64 << (spec.bits_per_sample - 1)) as f32;
+            reader
+                .samples::<i32>()
+                .map(|s| s.map(|v| v as f32 / scale).unwrap_or(0.0))
+                .collect()
+        }
+        hound::SampleFormat::Float => reader
+            .samples::<f32>()
+            .map(|s| s.unwrap_or(0.0))
+            .collect(),
+    };
+
+    let mut mono = downmix(&interleaved, channels);
+    trim_trailing_silence(&mut mono, src_rate);
+    peak_normalize(&mut mono, 0.891_251); // -1 dBFS
+    let resampled = resample_cubic(&mono, src_rate, target_rate);
+    if resampled.is_empty() {
+        return Err("样本为空（全静音）".into());
+    }
+
+    let mut pcm = Vec::with_capacity(resampled.len() * 2);
+    for &s in &resampled {
+        let v = (s.clamp(-1.0, 1.0) * 32767.0).round() as i16;
+        pcm.extend_from_slice(&v.to_le_bytes());
+    }
+
+    Ok(SampleData {
+        sample_rate: target_rate,
+        frames: resampled.len() as u32,
+        pcm_base64: base64::engine::general_purpose::STANDARD.encode(&pcm),
+    })
+}
+
+#[tauri::command]
+fn load_samples(app: tauri::AppHandle, target_sample_rate: u32) -> Result<SamplePayload, String> {
+    let data_dir = locate_data_dir(&app)?;
+    let melody_str = std::fs::read_to_string(data_dir.join("melody.json"))
+        .map_err(|e| format!("melody.json 读取失败: {}", e))?;
+    let melody: MelodyData = serde_json::from_str(&melody_str)
+        .map_err(|e| format!("melody.json 解析失败: {}", e))?;
+
+    let groups: [(&str, &SynthConfig); 4] = [
+        ("musicbox", &melody.meta.synth),
+        ("piano", &melody.meta.piano_synth),
+        ("guitar", &melody.meta.guitar_synth),
+        ("accomp", &melody.meta.accomp_synth),
+    ];
+
+    let mut instruments = std::collections::HashMap::new();
+    for (inst, cfg) in groups {
+        let mut notes = std::collections::HashMap::new();
+        for (note, url) in &cfg.sample_urls {
+            let filename = url.rsplit('/').next().unwrap_or(url.as_str());
+            // Isolate per-note failures: a missing/undecodable sample skips only
+            // that note (the Sampler pitch-shifts from the remaining notes), and
+            // an empty instrument later falls back to FM synthesis on the JS side
+            // — one bad path never drops the real timbres of other instruments.
+            let Some(bytes) = SAMPLE_BYTES
+                .iter()
+                .find(|(name, _)| *name == filename)
+                .map(|(_, b)| *b)
+            else {
+                eprintln!("load_samples: 跳过未内嵌采样 {}", filename);
+                continue;
+            };
+            match process_sample(bytes, target_sample_rate) {
+                Ok(data) => {
+                    notes.insert(note.clone(), data);
+                }
+                Err(e) => eprintln!("load_samples: 跳过采样 {} ({})", filename, e),
+            }
+        }
+        instruments.insert(inst.to_string(), notes);
+    }
+    Ok(SamplePayload { instruments })
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -298,6 +495,7 @@ pub fn run() {
             save_settings,
             read_license,
             load_song_data,
+            load_samples,
             get_version
         ])
         .run(tauri::generate_context!())
