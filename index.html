@@ -1019,33 +1019,62 @@
       el.status.hidden = !isError;
     }
 
-    // ---------- 1. Load & display melody.json ----------
-    async function loadMelody() {
-      try {
-        const res = await fetch("./src/data/melody.json", { cache: "no-store" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
-
-        if (!data || !data.meta || !Array.isArray(data.notes)) {
-          throw new Error("JSON 结构不合法：缺少 meta 或 notes");
+    // ---------- 1. Load song data (melody + accompaniment + lyrics) ----------
+    async function loadSongData() {
+      const internals = window.__TAURI_INTERNALS__;
+      if (internals) {
+        // Tauri environment: single IPC call for validated bundle
+        try {
+          const bundle = await internals.invoke("load_song_data");
+          melody = bundle.melody;
+          accompNotes = bundle.accompaniment;
+          melodyDuration = bundle.totalDuration;
+          recomputeDuration();
+          lyricLines = Array.isArray(bundle.lyrics.lines) ? bundle.lyrics.lines : [];
+          renderLyrics(0);
+          el.playBtn.disabled = false;
+          setStatus("旋律数据已识别，主旋律 " + melody.notes.length + " 音符。点击播放开始验证。");
+        } catch (err) {
+          console.error(err);
+          setStatus("歌曲数据加载失败：" + (err.message || err) + "（Rust 后端错误）", true);
         }
-        melody = data;
-        accompNotes = Array.isArray(data.accompaniment) ? data.accompaniment : [];
-        // If melody.json has no embedded accompaniment, load from separate file
-        if (!accompNotes.length) {
-          try {
-            const accRes = await fetch("./src/data/accompaniment.json", { cache: "no-store" });
-            if (accRes.ok) { accompNotes = await accRes.json(); }
-          } catch (_) { /* optional */ }
+      } else {
+        // Browser fallback: 3 separate fetch calls
+        try {
+          const res = await fetch("./src/data/melody.json", { cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          if (!data || !data.meta || !Array.isArray(data.notes)) {
+            throw new Error("JSON 结构不合法：缺少 meta 或 notes");
+          }
+          melody = data;
+          accompNotes = Array.isArray(data.accompaniment) ? data.accompaniment : [];
+          if (!accompNotes.length) {
+            try {
+              const accRes = await fetch("./src/data/accompaniment.json", { cache: "no-store" });
+              if (accRes.ok) { accompNotes = await accRes.json(); }
+            } catch (_) { /* optional */ }
+          }
+          melodyDuration = Number(data.meta.durationSeconds) || 0;
+          recomputeDuration();
+          el.playBtn.disabled = false;
+          setStatus("旋律数据已识别，主旋律 " + data.notes.length + " 音符。点击播放开始验证。");
+        } catch (err) {
+          console.error(err);
+          setStatus("melody.json 加载或解析失败：" + err.message + "（请通过本地 HTTP 服务器打开本页面）", true);
         }
-        melodyDuration = Number(data.meta.durationSeconds) || 0;
-        recomputeDuration();
-
-        el.playBtn.disabled = false;
-        setStatus("旋律数据已识别，主旋律 " + data.notes.length + " 音符。点击播放开始验证。");
-      } catch (err) {
-        console.error(err);
-        setStatus("melody.json 加载或解析失败：" + err.message + "（请通过本地 HTTP 服务器打开本页面）", true);
+        // Lyrics (browser fallback)
+        try {
+          const res = await fetch("./src/data/lyrics.json", { cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          lyricLines = Array.isArray(data.lines) ? data.lines : [];
+          renderLyrics(0);
+        } catch (err) {
+          console.warn("歌词加载失败，已隐藏歌词层：", err.message);
+          lyricLines = [];
+          el.lyrics.style.display = "none";
+        }
       }
     }
 
@@ -1535,19 +1564,8 @@
     // The melody and accompaniment are both scheduled from transport 0, so
     // lyric timestamps map directly onto Tone.Transport.seconds — no offset
     // or time-scale correction is needed here.
-    async function loadLyrics() {
-      try {
-        const res = await fetch("./src/data/lyrics.json", { cache: "no-store" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
-        lyricLines = Array.isArray(data.lines) ? data.lines : [];
-        renderLyrics(0); // paint the opening line before playback starts
-      } catch (err) {
-        console.warn("歌词加载失败，已隐藏歌词层：", err.message);
-        lyricLines = [];
-        el.lyrics.style.display = "none";
-      }
-    }
+    // NOTE: loadLyrics merged into loadSongData() — Tauri path loads all data
+    // in one IPC call; browser fallback fetches lyrics inside loadSongData().
 
     // Pick the line to display for time t: the last line already started, with
     // a short lead-in so the next line appears just before it begins.
@@ -1802,8 +1820,7 @@
     applyProgressLabels();
     requestAnimationFrame(draw);
     requestAnimationFrame(progressLoop);
-    loadMelody();
-    loadLyrics();
+    loadSongData();
   </script>
 
   <!-- Frameless-window controls (Tauri). Degrades gracefully in a browser. -->

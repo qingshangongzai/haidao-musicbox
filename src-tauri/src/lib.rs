@@ -70,6 +70,141 @@ fn save_settings(app: tauri::AppHandle, settings: UserSettings) -> Result<(), St
     Ok(())
 }
 
+// ── Song Data Loading ────────────────────────────────────────────────────────
+
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct SynthConfig {
+    #[serde(rename = "type")]
+    synth_type: String,
+    sample_urls: std::collections::HashMap<String, String>,
+    attack: f64,
+    release: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    volume_db: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    solo_volume_db: Option<f64>,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct MelodyMeta {
+    title: String,
+    bpm: f64,
+    time_signature: String,
+    ppq: u32,
+    duration_seconds: f64,
+    track_source: String,
+    synth: SynthConfig,
+    piano_synth: SynthConfig,
+    guitar_synth: SynthConfig,
+    accomp_synth: SynthConfig,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+struct Note {
+    pitch: u8,
+    name: String,
+    time: f64,
+    duration: f64,
+    velocity: f64,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+struct MelodyData {
+    meta: MelodyMeta,
+    notes: Vec<Note>,
+    #[serde(default)]
+    accompaniment: Vec<Note>,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+struct LyricChar {
+    t: f64,
+    text: String,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+struct LyricLine {
+    start: f64,
+    end: f64,
+    #[serde(default)]
+    interlude: bool,
+    chars: Vec<LyricChar>,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+struct LyricsMeta {
+    title: String,
+    artist: String,
+    album: String,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+struct LyricsData {
+    meta: LyricsMeta,
+    lines: Vec<LyricLine>,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct SongBundle {
+    melody: MelodyData,
+    accompaniment: Vec<Note>,
+    lyrics: LyricsData,
+    total_duration: f64,
+}
+
+#[tauri::command]
+fn load_song_data(app: tauri::AppHandle) -> Result<SongBundle, String> {
+    // Locate the data directory: production (bundled resources) or dev (source tree)
+    let data_dir = {
+        let resource = app.path().resource_dir().map_err(|e| e.to_string())?;
+        let prod_candidate = resource.join("src/data/melody.json");
+        if prod_candidate.exists() {
+            resource.join("src/data")
+        } else {
+            // Dev mode: CARGO_MANIFEST_DIR is src-tauri/, go up to project root
+            let dev = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../src/data");
+            if dev.join("melody.json").exists() {
+                dev
+            } else {
+                return Err("无法定位歌曲数据目录".into());
+            }
+        }
+    };
+
+    // 1. melody.json (required)
+    let melody_path = data_dir.join("melody.json");
+    let melody_str = std::fs::read_to_string(&melody_path)
+        .map_err(|e| format!("melody.json 读取失败: {}", e))?;
+    let melody: MelodyData = serde_json::from_str(&melody_str)
+        .map_err(|e| format!("melody.json 解析失败: {}", e))?;
+
+    // 2. accompaniment (optional separate file, or embedded in melody)
+    let accompaniment = if melody.accompaniment.is_empty() {
+        let accomp_path = data_dir.join("accompaniment.json");
+        match std::fs::read_to_string(&accomp_path) {
+            Ok(s) => serde_json::from_str(&s).unwrap_or_default(),
+            Err(_) => Vec::new(),
+        }
+    } else {
+        melody.accompaniment.clone()
+    };
+
+    // 3. lyrics.json (required)
+    let lyrics_path = data_dir.join("lyrics.json");
+    let lyrics_str = std::fs::read_to_string(&lyrics_path)
+        .map_err(|e| format!("lyrics.json 读取失败: {}", e))?;
+    let lyrics: LyricsData = serde_json::from_str(&lyrics_str)
+        .map_err(|e| format!("lyrics.json 解析失败: {}", e))?;
+
+    // 4. Pre-compute duration
+    let total_duration = melody.meta.duration_seconds;
+
+    Ok(SongBundle { melody, accompaniment, lyrics, total_duration })
+}
+
 // ── Existing commands ────────────────────────────────────────────────────────
 
 #[tauri::command]
@@ -83,7 +218,13 @@ fn open_external(url: String) {
     if url.starts_with("http://") || url.starts_with("https://") {
         #[cfg(target_os = "windows")]
         {
-            let _ = std::process::Command::new("explorer").arg(&url).spawn();
+            use std::os::windows::process::CommandExt;
+            // Use `cmd /c start "" "url"` instead of explorer.exe because
+            // explorer misinterprets '?' in query strings as a path wildcard.
+            let _ = std::process::Command::new("cmd")
+                .args(["/c", "start", "", &url])
+                .creation_flags(0x08000000) // CREATE_NO_WINDOW
+                .spawn();
         }
     }
 }
@@ -106,7 +247,8 @@ pub fn run() {
             open_external,
             load_settings,
             save_settings,
-            read_license
+            read_license,
+            load_song_data
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
