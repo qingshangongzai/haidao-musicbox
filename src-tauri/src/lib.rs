@@ -204,13 +204,16 @@ struct SongBundle {
 }
 
 /// Locate the data directory: production (bundled resources) or dev (source tree).
+/// tauri.conf.json maps `../src/data/*` to `data/` inside the resource dir, so
+/// both `tauri dev` (target/debug/data) and installed bundles resolve the same way.
 fn locate_data_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     let resource = app.path().resource_dir().map_err(|e| e.to_string())?;
-    let prod = resource.join("src/data");
+    let prod = resource.join("data");
     if prod.join("melody.json").exists() {
         return Ok(prod);
     }
-    // Dev mode: CARGO_MANIFEST_DIR is src-tauri/, go up to project root
+    // Fallback: CARGO_MANIFEST_DIR is src-tauri/, go up to project root. Only
+    // exists on the dev machine (e.g. `cargo run` without the tauri CLI).
     let dev = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../src/data");
     if dev.join("melody.json").exists() {
         return Ok(dev);
