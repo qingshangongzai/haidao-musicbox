@@ -934,8 +934,7 @@
     // ---------- State ----------
     let melody = null;         // parsed melody.json
     let accompNotes = [];      // parsed accompaniment array
-    let melodyDuration = 0;    // meta.durationSeconds
-    let totalDuration = 0;     // effective timeline length (melody duration)
+    let totalDuration = 0;     // song length = melody duration (pure synthesis playback)
     let synth = null;          // Tone.Sampler or Tone.PolySynth (music box)
     let pianoSynth = null;     // Tone.PolySynth (piano)
     let guitarSynth = null;    // Tone.PolySynth (guitar)
@@ -1010,10 +1009,12 @@
         const bundle = await tauri.invoke("load_song_data");
         melody = bundle.melody;
         accompNotes = bundle.accompaniment;
-        melodyDuration = bundle.totalDuration;
+        totalDuration = bundle.totalDuration;
         arrangement = bundle.arrangement.sections;
         instrumentalSections = bundle.arrangement.instrumentalSections;
-        recomputeDuration();
+        // Refresh the end-time label: load_settings may have resolved first with
+        // harbor labels off, leaving totTime rendered as 0:00 before data arrived.
+        if (!showHarborLabels) el.totTime.textContent = formatTime(totalDuration);
         lyricLines = Array.isArray(bundle.lyrics.lines) ? bundle.lyrics.lines : [];
         renderLyrics(0);
         el.playBtn.disabled = false;
@@ -1022,12 +1023,6 @@
         console.error(err);
         setStatus("歌曲数据加载失败：" + (err.message || err) + "（Rust 后端错误）", true);
       }
-    }
-
-    function recomputeDuration() {
-      // The song length is simply the melody duration (pure synthesis playback).
-      totalDuration = melodyDuration;
-      if (!showHarborLabels) el.totTime.textContent = formatTime(totalDuration);
     }
 
     // ---------- 2. Build audio graph (lazy, on first play) ----------
