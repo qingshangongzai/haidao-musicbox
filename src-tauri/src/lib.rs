@@ -276,11 +276,6 @@ fn get_version() -> String {
     format!("{} for {}", env!("CARGO_PKG_VERSION"), platform_label())
 }
 
-#[tauri::command]
-fn get_file_size(path: String) -> u64 {
-    std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0)
-}
-
 /// Hand an external http/https link off to the OS default browser.
 #[tauri::command]
 fn open_external(url: String) {
@@ -508,7 +503,6 @@ fn load_samples(app: tauri::AppHandle, target_sample_rate: u32) -> Result<Sample
 pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
-            get_file_size,
             open_external,
             load_settings,
             save_settings,
