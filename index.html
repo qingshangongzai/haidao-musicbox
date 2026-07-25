@@ -963,30 +963,8 @@
     // placed inside the silent melody gaps that precede each section, so a
     // piano/guitar entry's 2s fade-in swell completes before its first note.
     // The chorus hook "将风帆转向前方去你的海岛" recurs at 74.1 / 147.3 / 237.8s.
-    const arrangement = [
-      // 前奏 Intro (0–16.4s): music box theme (carried by accompaniment)
-      { start: 0,     instruments: ["musicbox"] },
-      // 主歌 1a Verse 1a (16.4s): piano takes over — warm and intimate
-      { start: 14.4,  instruments: ["piano"] },
-      // 主歌 1b Verse 1b (45.5s): guitar joins the piano, building toward the hook
-      { start: 43.5,  instruments: ["piano", "guitar"] },
-      // 副歌 1 Chorus 1 (74.1s): music box brightens the hook, guitar drives — piano rests
-      { start: 73.0,  instruments: ["musicbox", "guitar"] },
-      // 间奏 1 Interlude 1 (105.9s): music box echoes the intro theme
-      { start: 105.9, instruments: ["musicbox"] },
-      // 主歌 2 Verse 2 (118.2s): piano leads again — intimate
-      { start: 116.0, instruments: ["piano"] },
-      // 副歌 2 Chorus 2 (147.3s): music box + piano — bright with harmonic warmth
-      { start: 147.331, instruments: ["musicbox", "piano"] },
-      // 间奏 2 Interlude 2 (180s): music box theme variation
-      { start: 180.1, instruments: ["musicbox"] },
-      // 桥段 Bridge (205s): piano solo — the lonely, searching valley
-      { start: 203.0, instruments: ["piano"] },
-      // 终曲 Finale (237.8s): all three together — the grand finish
-      { start: 235.5, instruments: ["musicbox", "piano", "guitar"] },
-      // 尾奏 Outro (269.3s): music box bookends the journey
-      { start: 269.7, instruments: ["musicbox"] },
-    ];
+    // Arrangement sections — populated from Rust SongBundle via loadSongData()
+    let arrangement = [];
 
     function instrumentActiveAt(instrument, rawTime) {
       // Find the arrangement section that covers rawTime and check
@@ -1031,6 +1009,8 @@
           melody = bundle.melody;
           accompNotes = bundle.accompaniment;
           melodyDuration = bundle.totalDuration;
+          arrangement = bundle.arrangement.sections;
+          instrumentalSections = bundle.arrangement.instrumentalSections;
           recomputeDuration();
           lyricLines = Array.isArray(bundle.lyrics.lines) ? bundle.lyrics.lines : [];
           renderLyrics(0);
@@ -1320,12 +1300,8 @@
     // ── Accompaniment dynamics ────────────────────────────────────
     // Instrumental sections (no vocal melody): boost the accompaniment so the
     // intro / interludes / outro carry the piece; drop back under the vocals.
-    const instrumentalSections = [
-      [0, 16.4],       // intro
-      [104.7, 118.3],  // interlude 1
-      [180.0, 205.1],  // interlude 2
-      [269.6, 285.0],  // outro
-    ];
+    // Instrumental sections — populated from Rust SongBundle via loadSongData()
+    let instrumentalSections = [];
     let accompZone = null; // true = instrumental (boosted), false = under vocals
 
     function inInstrumental(t) {

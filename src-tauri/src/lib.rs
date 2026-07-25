@@ -146,6 +146,47 @@ struct LyricsData {
     lines: Vec<LyricLine>,
 }
 
+// ── Arrangement (music structure) ────────────────────────────────────────────
+
+#[derive(Serialize, Clone)]
+struct ArrangementSection {
+    start: f64,
+    instruments: Vec<&'static str>,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct ArrangementBundle {
+    sections: Vec<ArrangementSection>,
+    instrumental_sections: Vec<[f64; 2]>,
+}
+
+fn build_arrangement() -> ArrangementBundle {
+    ArrangementBundle {
+        sections: vec![
+            ArrangementSection { start: 0.0,       instruments: vec!["musicbox"] },
+            ArrangementSection { start: 14.4,      instruments: vec!["piano"] },
+            ArrangementSection { start: 43.5,      instruments: vec!["piano", "guitar"] },
+            ArrangementSection { start: 73.0,      instruments: vec!["musicbox", "guitar"] },
+            ArrangementSection { start: 105.9,     instruments: vec!["musicbox"] },
+            ArrangementSection { start: 116.0,     instruments: vec!["piano"] },
+            ArrangementSection { start: 147.331,   instruments: vec!["musicbox", "piano"] },
+            ArrangementSection { start: 180.1,     instruments: vec!["musicbox"] },
+            ArrangementSection { start: 203.0,     instruments: vec!["piano"] },
+            ArrangementSection { start: 235.5,     instruments: vec!["musicbox", "piano", "guitar"] },
+            ArrangementSection { start: 269.7,     instruments: vec!["musicbox"] },
+        ],
+        instrumental_sections: vec![
+            [0.0, 16.4],
+            [104.7, 118.3],
+            [180.0, 205.1],
+            [269.6, 285.0],
+        ],
+    }
+}
+
+// ── Song Bundle ──────────────────────────────────────────────────────────────
+
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 struct SongBundle {
@@ -153,6 +194,7 @@ struct SongBundle {
     accompaniment: Vec<Note>,
     lyrics: LyricsData,
     total_duration: f64,
+    arrangement: ArrangementBundle,
 }
 
 #[tauri::command]
@@ -202,7 +244,9 @@ fn load_song_data(app: tauri::AppHandle) -> Result<SongBundle, String> {
     // 4. Pre-compute duration
     let total_duration = melody.meta.duration_seconds;
 
-    Ok(SongBundle { melody, accompaniment, lyrics, total_duration })
+    let arrangement = build_arrangement();
+
+    Ok(SongBundle { melody, accompaniment, lyrics, total_duration, arrangement })
 }
 
 // ── Existing commands ────────────────────────────────────────────────────────
