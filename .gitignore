@@ -30,3 +30,4 @@ src-tauri/icons/android/
 src-tauri/icons/ios/
 # 临时解压目录
 tauri-shell-core-extracted/
+前端代码后移审查.md
