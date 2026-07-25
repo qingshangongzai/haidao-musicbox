@@ -15,8 +15,6 @@
     }
 
     :root {
-      --bg-top: #7ec8e3;
-      --bg-bottom: #e8f7fb;
       --accent: #1b6ca8;
       --accent-soft: #4ba3d3;
       --text: #0d3b57;
@@ -45,6 +43,9 @@
          drag-select the title, lyrics and decorations (blue highlight boxes). */
       -webkit-user-select: none;
       user-select: none;
+      /* Hand-tuned sea gradient (art asset, kept hardcoded on purpose): its
+         palette is echoed by the waveLayers rgba stops below and re-created
+         independently in gen-nsis-images.cjs — change all three together. */
       background: linear-gradient(180deg, #7ec8e3 0%, #a6d9ec 36%, #cdeaf4 47%, #a4d5ea 51%, #82c1e0 64%, #5aa8ce 72%, #52a4b5 80%, #4a9896 88%, #3f93c2 100%);
     }
 
@@ -210,6 +211,7 @@
       height: 100%;
       width: 0%;
       border-radius: 999px;
+      /* #7ec8e3 intentionally echoes the sea gradient's top color */
       background: linear-gradient(90deg, #7ec8e3, var(--accent-soft));
       pointer-events: none;
     }
