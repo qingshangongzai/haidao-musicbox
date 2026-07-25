@@ -122,7 +122,6 @@
       color: var(--text);
       opacity: 0.42;
       filter: blur(1px);
-      text-shadow: 0 1px 6px rgba(255, 255, 255, 0.72);
       /* only color/opacity/blur are animated: no size or position change, so
          the surrounding chars never shift as the highlight moves along */
       transition: color 0.36s ease, opacity 0.36s ease, filter 0.36s ease;
@@ -150,9 +149,6 @@
       background-clip: text;
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      /* drop the white glyph shadow here: it would bleed around the
-         transparent-filled glyph and read as a harsh white outline */
-      text-shadow: none;
       /* a single steady glow, no pulsing animation and no flicker */
       filter: drop-shadow(0 1px 5px rgba(27, 108, 168, 0.32));
     }
@@ -173,7 +169,6 @@
       color: var(--accent);
       font-size: calc(26px * var(--s));
       opacity: 0.22;
-      text-shadow: none;
       filter: drop-shadow(0 1px 6px rgba(27, 108, 168, 0.28));
       animation: noteBreath 1.4s ease-in-out infinite;
     }
