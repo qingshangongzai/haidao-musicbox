@@ -1047,6 +1047,45 @@
       return new Tone.ToneAudioBuffer(buf);
     }
 
+    // Per-instrument synthesis fallback presets, used only when Rust sample
+    // delivery fails (see ensureAudio). Each entry is a distinct timbre; the
+    // piano/guitar/accomp envelopes are intentionally hardcoded rather than
+    // reading cfg.attack/release — do not "unify" them with the synth cfg.
+    const FALLBACK_SYNTHS = {
+      // Bright bell-like FM timbre; envelope follows the music-box cfg.
+      musicbox: (cfg) => new Tone.PolySynth(Tone.FMSynth, {
+        harmonicity: 3.5,
+        modulationIndex: 18,
+        oscillator: { type: "sine" },
+        envelope: { attack: cfg.attack, decay: 0.3, sustain: 0, release: cfg.release },
+        modulation: { type: "square" },
+        modulationEnvelope: { attack: 0.001, decay: 0.18, sustain: 0, release: 0.2 },
+      }),
+      // Triangle-wave poly synth standing in for the piano.
+      piano: () => new Tone.PolySynth(Tone.Synth, {
+        oscillator: { type: "triangle" },
+        envelope: { attack: 0.008, decay: 0.8, sustain: 0.3, release: 1.5 },
+      }),
+      // Nylon-string plucked FM timbre.
+      guitar: () => new Tone.PolySynth(Tone.FMSynth, {
+        harmonicity: 1.5,
+        modulationIndex: 2.5,
+        oscillator: { type: "triangle" },
+        envelope: { attack: 0.005, decay: 0.7, sustain: 0.08, release: 1.0 },
+        modulation: { type: "sine" },
+        modulationEnvelope: { attack: 0.002, decay: 0.35, sustain: 0, release: 0.3 },
+      }),
+      // Soft FM timbre for the synthesized backing.
+      accomp: () => new Tone.PolySynth(Tone.FMSynth, {
+        harmonicity: 2.5,
+        modulationIndex: 10,
+        oscillator: { type: "sine" },
+        envelope: { attack: 0.003, decay: 0.5, sustain: 0, release: 1.2 },
+        modulation: { type: "triangle" },
+        modulationEnvelope: { attack: 0.002, decay: 0.25, sustain: 0, release: 0.2 },
+      }),
+    };
+
     async function ensureAudio() {
       if (audioReady) return;
       await Tone.start(); // unlock AudioContext via user gesture
@@ -1073,124 +1112,49 @@
         return Object.keys(buffers).length ? buffers : null;
       };
 
-      // Synth configs and their attack/release are required fields already
-      // validated by Rust deserialization — read them directly.
-      const synthCfg = melody.meta.synth;
-      const attack = synthCfg.attack;
-      const release = synthCfg.release;
-
-      // Use real music-box samples when available; fall back to FM synthesis.
-      const mbBuffers = sampleBuffersFor("musicbox");
-      if (mbBuffers) {
-        synth = new Tone.Sampler({
-          urls: mbBuffers,
-          attack: attack,
-          release: release,
+      // Build one instrument: real samples when available, otherwise the
+      // matching FALLBACK_SYNTHS preset. Synth configs and their
+      // attack/release are required fields already validated by Rust
+      // deserialization — read them directly.
+      const makeInstrument = (instKey, label, cfg) => {
+        const buffers = sampleBuffersFor(instKey);
+        if (!buffers) return FALLBACK_SYNTHS[instKey](cfg);
+        return new Tone.Sampler({
+          urls: buffers,
+          attack: cfg.attack,
+          release: cfg.release,
           curve: "exponential",
           onload: () => {
-            console.log("Music-box samples ready:", Object.keys(mbBuffers));
+            console.log(label + " samples ready:", Object.keys(buffers));
           },
         });
-      } else {
-        // FM synthesis fallback: bright bell-like timbre
-        synth = new Tone.PolySynth(Tone.FMSynth, {
-          harmonicity: 3.5,
-          modulationIndex: 18,
-          oscillator: { type: "sine" },
-          envelope: { attack: attack, decay: 0.3, sustain: 0, release: release },
-          modulation: { type: "square" },
-          modulationEnvelope: { attack: 0.001, decay: 0.18, sustain: 0, release: 0.2 },
-        });
-      }
-      synth.volume.value = 0;
+      };
 
+      // Mix bus: every instrument -> analyser -> limiter -> destination
       analyser = new Tone.Analyser("waveform", 256);
       output = new Tone.Limiter(-2).toDestination(); // mix-bus safety against clipping
       analyser.connect(output);
 
-      // Chain: synth -> analyser -> limiter -> destination
+      synth = makeInstrument("musicbox", "Music-box", melody.meta.synth);
+      synth.volume.value = 0;
       synth.connect(analyser);
 
-      // Piano: use physically-modeled samples when available; fall back to
-      // triangle-wave poly synth.
-      const pianoCfg = melody.meta.pianoSynth;
-      const pianoAttack = pianoCfg.attack;
-      const pianoRelease = pianoCfg.release;
-      const pianoBuffers = sampleBuffersFor("piano");
-      if (pianoBuffers) {
-        pianoSynth = new Tone.Sampler({
-          urls: pianoBuffers,
-          attack: pianoAttack,
-          release: pianoRelease,
-          curve: "exponential",
-          onload: () => {
-            console.log("Piano samples ready:", Object.keys(pianoBuffers));
-          },
-        });
-      } else {
-        pianoSynth = new Tone.PolySynth(Tone.Synth, {
-          oscillator: { type: "triangle" },
-          envelope: { attack: 0.008, decay: 0.8, sustain: 0.3, release: 1.5 },
-        });
-      }
+      pianoSynth = makeInstrument("piano", "Piano", melody.meta.pianoSynth);
       pianoSynth.volume.value = -Infinity;
       pianoSynth.connect(analyser);
 
-      // Guitar: nylon-string plucked timbre via additive synthesis samples.
-      const guitarCfg = melody.meta.guitarSynth;
-      const guitarAttack = guitarCfg.attack;
-      const guitarRelease = guitarCfg.release;
-      const guitarBuffers = sampleBuffersFor("guitar");
-      if (guitarBuffers) {
-        guitarSynth = new Tone.Sampler({
-          urls: guitarBuffers,
-          attack: guitarAttack,
-          release: guitarRelease,
-          curve: "exponential",
-          onload: () => {
-            console.log("Guitar samples ready:", Object.keys(guitarBuffers));
-          },
-        });
-      } else {
-        guitarSynth = new Tone.PolySynth(Tone.FMSynth, {
-          harmonicity: 1.5,
-          modulationIndex: 2.5,
-          oscillator: { type: "triangle" },
-          envelope: { attack: 0.005, decay: 0.7, sustain: 0.08, release: 1.0 },
-          modulation: { type: "sine" },
-          modulationEnvelope: { attack: 0.002, decay: 0.35, sustain: 0, release: 0.3 },
-        });
-      }
+      guitarSynth = makeInstrument("guitar", "Guitar", melody.meta.guitarSynth);
       guitarSynth.volume.value = -Infinity;
       guitarSynth.connect(analyser);
 
       // Accompaniment: reuse the piano timbre (dedicated Sampler) so the
-      // synthesized backing matches the lead instruments. Falls back to a
-      // soft FM timbre if the accompSynth sample config is unavailable.
+      // synthesized backing matches the lead instruments.
       if (accompNotes.length) {
         const accompCfg = melody.meta.accompSynth;
         // volumeDb / soloVolumeDb are Option<f64> on the Rust side — may be absent
         accompVolumeDb = accompCfg.volumeDb ?? -9;
         accompSoloDb = accompCfg.soloVolumeDb ?? -3;
-        const accompBuffers = sampleBuffersFor("accomp");
-        if (accompBuffers) {
-          accompSynth = new Tone.Sampler({
-            urls: accompBuffers,
-            attack: accompCfg.attack,
-            release: accompCfg.release,
-            curve: "exponential",
-            onload: () => { console.log("Accompaniment (piano) samples ready:", Object.keys(accompBuffers)); },
-          });
-        } else {
-          accompSynth = new Tone.PolySynth(Tone.FMSynth, {
-            harmonicity: 2.5,
-            modulationIndex: 10,
-            oscillator: { type: "sine" },
-            envelope: { attack: 0.003, decay: 0.5, sustain: 0, release: 1.2 },
-            modulation: { type: "triangle" },
-            modulationEnvelope: { attack: 0.002, decay: 0.25, sustain: 0, release: 0.2 },
-          });
-        }
+        accompSynth = makeInstrument("accomp", "Accompaniment (piano)", accompCfg);
         accompSynth.volume.value = accompVolumeDb;
         accompSynth.connect(analyser);
       }
