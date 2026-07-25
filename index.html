@@ -995,11 +995,16 @@
       return m + ":" + String(s).padStart(2, "0");
     }
 
-    function setStatus(msg, isError) {
+    // The finished UI only surfaces problems: showError() reveals the error
+    // banner; clearError() hides any stale banner once the player recovers
+    // (e.g. retry succeeds after a transient ensureAudio failure).
+    function showError(msg) {
       el.status.textContent = msg;
-      el.status.classList.toggle("error", !!isError);
-      // finished UI only surfaces problems: normal status stays hidden
-      el.status.hidden = !isError;
+      el.status.classList.add("error");
+      el.status.hidden = false;
+    }
+    function clearError() {
+      el.status.hidden = true;
     }
 
     // ---------- 1. Load song data (melody + accompaniment + lyrics) ----------
@@ -1018,10 +1023,10 @@
         lyricLines = Array.isArray(bundle.lyrics.lines) ? bundle.lyrics.lines : [];
         renderLyrics(0);
         el.playBtn.disabled = false;
-        setStatus("旋律数据已识别，主旋律 " + melody.notes.length + " 音符。点击播放开始验证。");
+        clearError();
       } catch (err) {
         console.error(err);
-        setStatus("歌曲数据加载失败：" + (err.message || err) + "（Rust 后端错误）", true);
+        showError("歌曲数据加载失败：" + (err.message || err) + "（Rust 后端错误）");
       }
     }
 
@@ -1293,7 +1298,7 @@
         await ensureAudio();
       } catch (err) {
         console.error(err);
-        setStatus("音频初始化失败：" + err.message, true);
+        showError("音频初始化失败：" + err.message);
         return;
       }
       // Apply a seek made before the audio graph existed, so playback starts
@@ -1306,14 +1311,14 @@
       isPlaying = true;
       el.playBtn.textContent = "⏸ 暂停";
       el.stopBtn.disabled = false;
-      setStatus("播放中…");
+      clearError();
     }
 
     function pause() {
       Tone.Transport.pause();
       isPlaying = false;
       el.playBtn.textContent = "▶ 播放";
-      setStatus("已暂停（保留进度）。");
+      clearError();
     }
 
     function stop() {
@@ -1324,7 +1329,7 @@
       el.playBtn.textContent = "▶ 播放";
       el.stopBtn.disabled = true;
       updateProgressUI(0);
-      setStatus("已停止，进度归零。");
+      clearError();
     }
 
     function togglePlay() {
@@ -1341,7 +1346,7 @@
       el.playBtn.textContent = "▶ 播放";
       el.stopBtn.disabled = true;
       updateProgressUI(0);
-      setStatus("播放结束。");
+      clearError();
     }
 
     // ---------- 4. Progress bar + seek ----------
