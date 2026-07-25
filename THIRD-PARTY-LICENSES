@@ -65,7 +65,123 @@ SOFTWARE.
    （另可选择 Apache License 2.0，版权同上；全文见文末【附录：Apache License 2.0】。）
 
 --------------------------------------------------------------------------------
-2. Tone.js
+2. serde（Rust crate）
+--------------------------------------------------------------------------------
+   项目地址：https://github.com/serde-rs/serde
+   许可证：MIT License 或 Apache License 2.0（二选一）
+   用途：应用设置、旋律/伴奏/歌词等数据结构的序列化与反序列化派生，编译进
+         本应用的可执行文件。
+   说明：其 MIT 许可证原文未附具体版权人署名行。
+
+   --- MIT License 全文 ---
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+   （另可选择 Apache License 2.0；全文见文末【附录：Apache License 2.0】。）
+
+--------------------------------------------------------------------------------
+3. serde_json（Rust crate）
+--------------------------------------------------------------------------------
+   项目地址：https://github.com/serde-rs/json
+   许可证：MIT License 或 Apache License 2.0（二选一）
+   用途：读写用户设置文件，解析内置 melody.json / accompaniment.json /
+         lyrics.json 数据，编译进本应用的可执行文件。
+   说明：其 MIT 许可证原文未附具体版权人署名行。
+
+   --- MIT License 全文 ---
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+   （另可选择 Apache License 2.0；全文见文末【附录：Apache License 2.0】。）
+
+--------------------------------------------------------------------------------
+4. hound（Rust crate）
+--------------------------------------------------------------------------------
+   项目地址：https://github.com/ruuda/hound
+   许可证：Apache License 2.0（全文见文末【附录：Apache License 2.0】）
+   用途：解析内置 WAV 乐器采样（钢琴/吉他/八音盒），量化为 16-bit PCM 供前端
+         音频合成使用，编译进本应用的可执行文件。
+
+--------------------------------------------------------------------------------
+5. base64（Rust crate）
+--------------------------------------------------------------------------------
+   项目地址：https://github.com/marshallpierce/rust-base64
+   许可证：MIT License 或 Apache License 2.0（二选一）
+   用途：将处理后的采样 PCM 数据编码为 base64 字符串传递给前端，编译进本应用
+         的可执行文件。
+
+   --- MIT License 全文 ---
+
+The MIT License (MIT)
+
+Copyright (c) 2025 Alice Maz, Marshall Pierce
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+   （另可选择 Apache License 2.0；全文见文末【附录：Apache License 2.0】。）
+
+--------------------------------------------------------------------------------
+6. Tone.js
 --------------------------------------------------------------------------------
    项目地址：https://github.com/Tonejs/Tone.js
    许可证：MIT License
@@ -85,7 +201,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 --------------------------------------------------------------------------------
-3. LXGW Yozai 悠哉字体
+7. LXGW Yozai 悠哉字体
 --------------------------------------------------------------------------------
    项目地址：https://github.com/lxgw/yozai-font
    许可证：SIL Open Font License, Version 1.1
@@ -195,7 +311,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 〔Node 构建链〕
 
 --------------------------------------------------------------------------------
-4. @tauri-apps/cli 与 tauri-build（同属 tauri-apps/tauri 仓库）
+8. @tauri-apps/cli 与 tauri-build（同属 tauri-apps/tauri 仓库）
 --------------------------------------------------------------------------------
    项目地址：https://github.com/tauri-apps/tauri
    许可证：MIT License 或 Apache License 2.0（二选一）
@@ -233,7 +349,7 @@ SOFTWARE.
    （另可选择 Apache License 2.0，版权同上；全文见文末【附录：Apache License 2.0】。）
 
 --------------------------------------------------------------------------------
-5. tauri-winres（Rust crate，构建期依赖）
+9. tauri-winres（Rust crate，构建期依赖）
 --------------------------------------------------------------------------------
    项目地址：https://github.com/tauri-apps/winres
    许可证：MIT License
@@ -271,7 +387,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 --------------------------------------------------------------------------------
-6. html-minifier-terser
+10. html-minifier-terser
 --------------------------------------------------------------------------------
    项目地址：https://github.com/terser/html-minifier-terser
    许可证：MIT License
@@ -303,7 +419,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
 --------------------------------------------------------------------------------
-7. serve
+11. serve
 --------------------------------------------------------------------------------
    项目地址：https://github.com/vercel/serve
    许可证：MIT License
@@ -320,7 +436,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 --------------------------------------------------------------------------------
-8. sharp
+12. sharp
 --------------------------------------------------------------------------------
    项目地址：https://github.com/lovell/sharp
    许可证：Apache License 2.0（全文见文末【附录：Apache License 2.0】）
@@ -331,7 +447,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
   工具本身不随包）〕
 
 --------------------------------------------------------------------------------
-9. mido
+13. mido
 --------------------------------------------------------------------------------
    项目地址：https://github.com/mido/mido
    许可证：MIT License
@@ -363,7 +479,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 --------------------------------------------------------------------------------
-10. NumPy
+14. NumPy
 --------------------------------------------------------------------------------
    项目地址：https://github.com/numpy/numpy
    许可证：BSD 3-Clause License
@@ -403,7 +519,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 --------------------------------------------------------------------------------
-11. SciPy
+15. SciPy
 --------------------------------------------------------------------------------
    项目地址：https://github.com/scipy/scipy
    许可证：BSD 3-Clause License
@@ -443,7 +559,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 --------------------------------------------------------------------------------
-12. miniaudio（pyminiaudio）
+16. miniaudio（pyminiaudio）
 --------------------------------------------------------------------------------
    项目地址：https://github.com/irmen/pyminiaudio
    许可证：MIT License
@@ -477,7 +593,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 --------------------------------------------------------------------------------
-13. basic-pitch
+17. basic-pitch
 --------------------------------------------------------------------------------
    项目地址：https://github.com/spotify/basic-pitch
    许可证：Apache License 2.0（全文见文末【附录：Apache License 2.0】）
@@ -519,7 +635,7 @@ Attribution 4.0 International. The dataset can be found at:
 https://zenodo.org/record/5578807#.YnRm5vPMKDU
 
 --------------------------------------------------------------------------------
-14. TensorFlow
+18. TensorFlow
 --------------------------------------------------------------------------------
    项目地址：https://github.com/tensorflow/tensorflow
    许可证：Apache License 2.0（全文见文末【附录：Apache License 2.0】）
