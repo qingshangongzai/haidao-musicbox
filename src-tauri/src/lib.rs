@@ -252,9 +252,23 @@ fn load_song_data(app: tauri::AppHandle) -> Result<SongBundle, String> {
 
 // ── Existing commands ────────────────────────────────────────────────────────
 
+/// Friendly label for the platform this build was compiled for. `OS`/`ARCH`
+/// are compile-time constants, so they reflect the actual target of the bundle.
+fn platform_label() -> String {
+    match (std::env::consts::OS, std::env::consts::ARCH) {
+        ("windows", "x86_64") => "Win X64".to_string(),
+        ("windows", "aarch64") => "Win ARM".to_string(),
+        ("macos", "aarch64") => "Mac ARM".to_string(),
+        ("macos", "x86_64") => "Mac X64".to_string(),
+        ("linux", "x86_64") => "Linux X64".to_string(),
+        ("linux", "aarch64") => "Linux ARM".to_string(),
+        (os, arch) => format!("{} {}", os, arch),
+    }
+}
+
 #[tauri::command]
 fn get_version() -> String {
-    format!("v{}", env!("CARGO_PKG_VERSION"))
+    format!("{} for {}", env!("CARGO_PKG_VERSION"), platform_label())
 }
 
 #[tauri::command]
