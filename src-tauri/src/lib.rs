@@ -45,13 +45,18 @@ impl Default for UserSettings {
     }
 }
 
-fn settings_path(app: &tauri::AppHandle) -> PathBuf {
-    app.path().app_config_dir().unwrap().join("settings.json")
+fn settings_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
+    Ok(dir.join("settings.json"))
 }
 
 #[tauri::command]
 fn load_settings(app: tauri::AppHandle) -> UserSettings {
-    let path = settings_path(&app);
+    // Best-effort: any failure (no config dir, missing file, bad JSON) falls
+    // back to defaults, consistent with the .ok() chain below.
+    let Ok(path) = settings_path(&app) else {
+        return UserSettings::default();
+    };
     std::fs::read_to_string(&path)
         .ok()
         .and_then(|contents| serde_json::from_str(&contents).ok())
@@ -60,7 +65,7 @@ fn load_settings(app: tauri::AppHandle) -> UserSettings {
 
 #[tauri::command]
 fn save_settings(app: tauri::AppHandle, settings: UserSettings) -> Result<(), String> {
-    let path = settings_path(&app);
+    let path = settings_path(&app)?;
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
