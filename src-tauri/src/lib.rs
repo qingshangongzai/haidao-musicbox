@@ -15,22 +15,17 @@ use tauri::Manager;
 
 // ── User Settings Persistence ────────────────────────────────────────────────
 
+// Struct-level `serde(default)` fills each missing field from `Default::default()`,
+// so the hand-written impl below is the single source of truth for defaults
+// (covers both partial JSON from older versions and full fallback on read failure).
 #[derive(Serialize, Deserialize, Clone)]
+#[serde(default)]
 struct UserSettings {
-    #[serde(default = "default_true")]
     layer_musicbox: bool,
-    #[serde(default = "default_true")]
     layer_piano: bool,
-    #[serde(default = "default_true")]
     layer_guitar: bool,
-    #[serde(default = "default_true")]
     layer_accomp: bool,
-    #[serde(default = "default_true")]
     show_harbor_labels: bool,
-}
-
-fn default_true() -> bool {
-    true
 }
 
 impl Default for UserSettings {
