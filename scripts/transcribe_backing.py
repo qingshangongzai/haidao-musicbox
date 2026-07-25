@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Transcribe the original backing track (src/assets/backing.mp3) into
+Transcribe the original backing track (src/assets/audio/backing.mp3) into
 accompaniment.json using Spotify's basic-pitch multi-pitch model.
 
 The backing is piano-dominant, so basic-pitch handles it well. Onset/frame
@@ -19,7 +19,7 @@ Usage:
 import json
 import argparse
 
-BACKING = "src/assets/backing.mp3"
+BACKING = "src/assets/audio/backing.mp3"
 OUTPUT = "src/data/accompaniment.json"
 
 NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]

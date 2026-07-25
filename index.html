@@ -723,21 +723,21 @@
 
   <!-- Decoration layer: sky (clouds + gulls) → horizon (island + boat) → beach (hat + shells) -->
   <div class="deco" aria-hidden="true">
-    <img class="cloud c1" src="./src/assets/cloud.svg" alt="" />
-    <img class="cloud c2" src="./src/assets/cloud.svg" alt="" />
-    <img class="cloud c3" src="./src/assets/cloud.svg" alt="" />
-    <img class="cloud c4" src="./src/assets/cloud.svg" alt="" />
-    <img class="cloud c5" src="./src/assets/cloud.svg" alt="" />
-    <img class="cloud c6" src="./src/assets/cloud.svg" alt="" />
+    <img class="cloud c1" src="./src/assets/images/cloud.svg" alt="" />
+    <img class="cloud c2" src="./src/assets/images/cloud.svg" alt="" />
+    <img class="cloud c3" src="./src/assets/images/cloud.svg" alt="" />
+    <img class="cloud c4" src="./src/assets/images/cloud.svg" alt="" />
+    <img class="cloud c5" src="./src/assets/images/cloud.svg" alt="" />
+    <img class="cloud c6" src="./src/assets/images/cloud.svg" alt="" />
 
-    <img class="gull g1" src="./src/assets/seagull.svg" alt="" />
-    <img class="gull g2" src="./src/assets/seagull.svg" alt="" />
-    <img class="gull g3" src="./src/assets/seagull.svg" alt="" />
-    <img class="gull g4" src="./src/assets/seagull.svg" alt="" />
-    <img class="gull g5" src="./src/assets/seagull.svg" alt="" />
+    <img class="gull g1" src="./src/assets/images/seagull.svg" alt="" />
+    <img class="gull g2" src="./src/assets/images/seagull.svg" alt="" />
+    <img class="gull g3" src="./src/assets/images/seagull.svg" alt="" />
+    <img class="gull g4" src="./src/assets/images/seagull.svg" alt="" />
+    <img class="gull g5" src="./src/assets/images/seagull.svg" alt="" />
 
-    <img class="island-bg" src="./src/assets/island-large.svg" alt="" />
-    <img class="boat-bg" src="./src/assets/sailboat-sea.svg" alt="" />
+    <img class="island-bg" src="./src/assets/images/island-large.svg" alt="" />
+    <img class="boat-bg" src="./src/assets/images/sailboat-sea.svg" alt="" />
   </div>
 
   <!-- Core layer: energy-driven waves -->
@@ -748,19 +748,19 @@
 
   <!-- Foreground beach: sand strip with straw hat + shells -->
   <div class="beach" aria-hidden="true">
-    <img class="strawhat" src="./src/assets/strawhat.svg" alt="" />
-    <img class="shell s1" src="./src/assets/scallop.svg" alt="" />
-    <img class="shell s2" src="./src/assets/scallop.svg" alt="" />
-    <img class="shell s3" src="./src/assets/scallop.svg" alt="" />
-    <img class="shell s4" src="./src/assets/scallop.svg" alt="" />
-    <img class="starfish sf1" src="./src/assets/starfish.svg" alt="" />
-    <img class="starfish sf2" src="./src/assets/starfish.svg" alt="" />
-    <img class="crab" src="./src/assets/crab.svg" alt="" />
+    <img class="strawhat" src="./src/assets/images/strawhat.svg" alt="" />
+    <img class="shell s1" src="./src/assets/images/scallop.svg" alt="" />
+    <img class="shell s2" src="./src/assets/images/scallop.svg" alt="" />
+    <img class="shell s3" src="./src/assets/images/scallop.svg" alt="" />
+    <img class="shell s4" src="./src/assets/images/scallop.svg" alt="" />
+    <img class="starfish sf1" src="./src/assets/images/starfish.svg" alt="" />
+    <img class="starfish sf2" src="./src/assets/images/starfish.svg" alt="" />
+    <img class="crab" src="./src/assets/images/crab.svg" alt="" />
   </div>
 
   <!-- Foreground stage: title, lyrics, bottom control zone -->
   <div class="stage">
-    <img class="logo" src="./src/assets/title-logo.svg" alt="航向你的海岛 · My Course To Your Island" />
+    <img class="logo" src="./src/assets/images/title-logo.svg" alt="航向你的海岛 · My Course To Your Island" />
 
     <div class="lyrics" id="lyrics"></div>
 
@@ -769,7 +769,7 @@
         <span id="curTime" class="endpoint">0:00</span>
         <div class="progress-track" id="track">
           <div class="progress-fill" id="fill"></div>
-          <img class="progress-knob" id="knob" src="./src/assets/sailboat.svg" alt="帆船" />
+          <img class="progress-knob" id="knob" src="./src/assets/images/sailboat.svg" alt="帆船" />
         </div>
         <span id="totTime" class="endpoint">0:00</span>
       </div>
@@ -786,10 +786,10 @@
   <!-- Corner entry icons (grouped: about + settings) -->
   <div class="corner-icons">
     <button class="corner-icon" id="aboutBtn" title="关于" aria-label="关于">
-      <img src="./src/assets/about.svg" alt="关于" />
+      <img src="./src/assets/images/about.svg" alt="关于" />
     </button>
     <button class="corner-icon" id="settingsBtn" title="设置" aria-label="设置">
-      <img src="./src/assets/compass.svg" alt="设置" />
+      <img src="./src/assets/images/compass.svg" alt="设置" />
     </button>
   </div>
 
@@ -1380,8 +1380,8 @@
     // fall back to elapsed / total time text.
     function applyProgressLabels() {
       if (showHarborLabels) {
-        el.curTime.innerHTML = '<img class="port-icon" src="./src/assets/dock.svg" alt="码头" title="码头 · 起点">';
-        el.totTime.innerHTML = '<img class="port-icon" src="./src/assets/island.svg" alt="海岛" title="海岛 · 终点">';
+        el.curTime.innerHTML = '<img class="port-icon" src="./src/assets/images/dock.svg" alt="码头" title="码头 · 起点">';
+        el.totTime.innerHTML = '<img class="port-icon" src="./src/assets/images/island.svg" alt="海岛" title="海岛 · 终点">';
       } else {
         el.totTime.textContent = formatTime(totalDuration);
         el.curTime.textContent = formatTime(audioReady ? Tone.Transport.seconds : 0);

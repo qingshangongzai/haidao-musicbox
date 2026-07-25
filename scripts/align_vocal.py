@@ -14,7 +14,7 @@ import sys
 import numpy as np
 import miniaudio
 
-VOCAL_MP3 = "src/assets/vocal.mp3"
+VOCAL_MP3 = "src/assets/audio/vocal.mp3"
 MELODY_JSON = "src/data/melody.json"
 
 # Envelope parameters

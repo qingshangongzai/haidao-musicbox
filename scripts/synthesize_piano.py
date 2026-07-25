@@ -14,7 +14,7 @@ import os
 
 SR = 44100          # sample rate
 BIT_DEPTH = 16
-OUT_DIR = "src/assets"
+OUT_DIR = "src/assets/samples"
 
 # ── Notes to generate (one octave higher than music box) ───────────
 NOTES = {

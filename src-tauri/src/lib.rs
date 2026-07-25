@@ -311,19 +311,19 @@ fn read_license(name: String) -> Result<String, String> {
 // end can build Tone.Sampler buffers without an HTTP fetch or WAV decode.
 
 static SAMPLE_BYTES: &[(&str, &[u8])] = &[
-    ("music-box-C3.wav", include_bytes!("../../src/assets/music-box-C3.wav")),
-    ("music-box-C4.wav", include_bytes!("../../src/assets/music-box-C4.wav")),
-    ("music-box-C5.wav", include_bytes!("../../src/assets/music-box-C5.wav")),
-    ("music-box-C6.wav", include_bytes!("../../src/assets/music-box-C6.wav")),
-    ("piano-C4.wav", include_bytes!("../../src/assets/piano-C4.wav")),
-    ("piano-C5.wav", include_bytes!("../../src/assets/piano-C5.wav")),
-    ("piano-C6.wav", include_bytes!("../../src/assets/piano-C6.wav")),
-    ("piano-C7.wav", include_bytes!("../../src/assets/piano-C7.wav")),
-    ("piano-C8.wav", include_bytes!("../../src/assets/piano-C8.wav")),
-    ("guitar-C3.wav", include_bytes!("../../src/assets/guitar-C3.wav")),
-    ("guitar-C4.wav", include_bytes!("../../src/assets/guitar-C4.wav")),
-    ("guitar-C5.wav", include_bytes!("../../src/assets/guitar-C5.wav")),
-    ("guitar-C6.wav", include_bytes!("../../src/assets/guitar-C6.wav")),
+    ("music-box-C3.wav", include_bytes!("../../src/assets/samples/music-box-C3.wav")),
+    ("music-box-C4.wav", include_bytes!("../../src/assets/samples/music-box-C4.wav")),
+    ("music-box-C5.wav", include_bytes!("../../src/assets/samples/music-box-C5.wav")),
+    ("music-box-C6.wav", include_bytes!("../../src/assets/samples/music-box-C6.wav")),
+    ("piano-C4.wav", include_bytes!("../../src/assets/samples/piano-C4.wav")),
+    ("piano-C5.wav", include_bytes!("../../src/assets/samples/piano-C5.wav")),
+    ("piano-C6.wav", include_bytes!("../../src/assets/samples/piano-C6.wav")),
+    ("piano-C7.wav", include_bytes!("../../src/assets/samples/piano-C7.wav")),
+    ("piano-C8.wav", include_bytes!("../../src/assets/samples/piano-C8.wav")),
+    ("guitar-C3.wav", include_bytes!("../../src/assets/samples/guitar-C3.wav")),
+    ("guitar-C4.wav", include_bytes!("../../src/assets/samples/guitar-C4.wav")),
+    ("guitar-C5.wav", include_bytes!("../../src/assets/samples/guitar-C5.wav")),
+    ("guitar-C6.wav", include_bytes!("../../src/assets/samples/guitar-C6.wav")),
 ];
 
 #[derive(Serialize, Clone)]

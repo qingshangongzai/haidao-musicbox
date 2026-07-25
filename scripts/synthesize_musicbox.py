@@ -14,7 +14,7 @@ import os
 
 SR = 44100          # sample rate
 BIT_DEPTH = 16
-OUT_DIR = "src/assets"
+OUT_DIR = "src/assets/samples"
 
 # ── Notes to generate ──────────────────────────────────────────────
 # MIDI pitch → name, frequency.  C4/C5/C6 are the minimum required;

@@ -13,7 +13,7 @@ const sharp = require("sharp");
 const fs = require("fs");
 const path = require("path");
 
-const ASSET_DIR = path.join(__dirname, "src", "assets");
+const ASSET_DIR = path.join(__dirname, "src", "assets", "images");
 const ICON_DIR = path.join(__dirname, "src-tauri", "icons");
 
 // 兜底背景色（渐变已满幅不透明填充，仅作 flatten 安全垫）

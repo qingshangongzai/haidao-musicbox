@@ -2,7 +2,7 @@
 // 将根目录的 index.html 压缩、并拷贝运行时资产到 dist/，供 Tauri 打包。
 // 与模板自带的 minify.cjs 不同：本项目的前端源码位于项目根目录（index.html
 // + src/assets + src/data），需要把运行时资产一并收集，且排除仅开发期使用
-// 的大文件（原曲伴奏 / 人声 mp3）。
+// 的子目录（audio/ 原曲伴奏与人声 mp3、samples/ 已内嵌二进制的 WAV）。
 
 const { minify } = require("html-minifier-terser");
 const fs = require("fs");
@@ -11,23 +11,17 @@ const path = require("path");
 const ROOT = __dirname;
 const OUT = path.join(ROOT, "dist");
 
-// 仅开发期使用、不随包发布的资产（basic-pitch 转录素材等）
-const EXCLUDE = new Set([
-  "backing.mp3", // 原曲伴奏：仅作转录素材
-  "vocal.mp3",   // 人声轨：仅作对齐用
-]);
+// 不随包发布的 assets 子目录：
+// - audio/   仅开发期使用（basic-pitch 转录素材 backing.mp3 / 对齐用 vocal.mp3）
+// - samples/ 采样 WAV 已通过 include_bytes! 编译进 Rust 二进制，运行时由
+//            load_samples 交付，无需再随前端发布，避免安装包重复约 2MB。
+const EXCLUDE_DIRS = new Set(["audio", "samples"]);
 
 function copyDir(src, dest) {
   fs.mkdirSync(dest, { recursive: true });
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
-    if (EXCLUDE.has(entry.name)) {
-      console.log("  skip (dev-only):", entry.name);
-      continue;
-    }
-    // 采样 WAV 已通过 include_bytes! 编译进 Rust 二进制，运行时由
-    // load_samples 交付，无需再随前端发布，避免安装包重复约 2MB。
-    if (entry.isFile() && entry.name.toLowerCase().endsWith(".wav")) {
-      console.log("  skip (embedded in binary):", entry.name);
+    if (entry.isDirectory() && EXCLUDE_DIRS.has(entry.name)) {
+      console.log("  skip (dev-only / embedded):", entry.name + "/");
       continue;
     }
     const s = path.join(src, entry.name);
@@ -53,7 +47,7 @@ function copyDir(src, dest) {
   fs.writeFileSync(path.join(OUT, "index.html"), min);
   console.log("Minified index.html:", html.length, "->", min.length);
 
-  // 2. 拷贝运行时资产（SVG / 字体 / JSON 数据），排除开发用 mp3
+  // 2. 拷贝运行时资产（images SVG / 字体 / vendor / JSON 数据），排除开发用子目录
   //    许可证文本已由 Rust 端 read_license 以 include_str! 编译进二进制，无需拷贝。
   copyDir(path.join(ROOT, "src", "assets"), path.join(OUT, "src", "assets"));
   copyDir(path.join(ROOT, "src", "data"), path.join(OUT, "src", "data"));
