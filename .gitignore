@@ -45,3 +45,4 @@ src-tauri/gen/android/app/src/main/res/mipmap-*/*.png
 .DS_Store
 # dmg 背景图预览临时目录（gen-dmg-background.cjs 调试用）
 preview/
+haidao-musicbox-签名密钥备份.zip
