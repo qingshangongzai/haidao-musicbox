@@ -33,6 +33,14 @@ tauri-shell-core-extracted/
 前端代码后移审查.md
 代码审查报告.md
 
+# ── Android ──────────────────────────
+# 构建产物由 gen/android 内自带的 .gitignore 覆盖；这里只保留
+# 签名密码的双保险（keystore 本体在 ~/.android-keystores/，不在仓库内）
+src-tauri/gen/android/keystore.properties
+# 启动图标 PNG 由 tauri icon 从 source.png 每次构建重新生成
+# （同目录的 .xml 是 init 模板一次性产物，必须入库）
+src-tauri/gen/android/app/src/main/res/mipmap-*/*.png
+
 # ── macOS ────────────────────────────
 .DS_Store
 # dmg 背景图预览临时目录（gen-dmg-background.cjs 调试用）

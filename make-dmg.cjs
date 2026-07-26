@@ -14,7 +14,8 @@ const root = __dirname;
 const conf = JSON.parse(fs.readFileSync(path.join(root, 'src-tauri', 'tauri.conf.json'), 'utf8'));
 const productName = conf.productName;
 const version = conf.version;
-const arch = process.arch === 'arm64' ? 'aarch64' : 'x86_64';
+// 架构标签与全平台安装包命名对齐（Win: x64-setup / Android: ARM）
+const arch = process.arch === 'arm64' ? 'ARM' : 'x64';
 
 const bundleDir = path.join(root, 'src-tauri', 'target', 'release', 'bundle');
 const macosDir = path.join(bundleDir, 'macos');

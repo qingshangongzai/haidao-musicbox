@@ -35,8 +35,8 @@ License 2.0 的正文不包含具体版权人（版权人已在对应条目中�
 --------------------------------------------------------------------------------
    项目地址：https://github.com/tauri-apps/tauri
    许可证：MIT License 或 Apache License 2.0（二选一）
-   用途：桌面应用运行时框架（含 wry / tao / 系统 WebView 集成），编译进本应用
-         的可执行文件，负责窗口管理与前端承载。
+   用途：跨平台应用运行时框架（含 wry / tao / 系统 WebView 集成），桌面端与
+         Android 端共用，编译进本应用的可执行文件，负责窗口管理与前端承载。
 
    --- MIT License 全文 ---
 
@@ -303,6 +303,38 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
+--------------------------------------------------------------------------------
+8. tauri-plugin-opener（Rust crate）
+--------------------------------------------------------------------------------
+   项目地址：https://github.com/tauri-apps/plugins-workspace
+   许可证：MIT License 或 Apache License 2.0（二选一）
+   用途：open_external 命令的跨平台外链实现（桌面端交系统默认浏览器打开、
+         Android 端发送系统 Intent），编译进本应用的可执行文件。
+   说明：版权人与许可证文本均与第 1 节（tauri）相同（Copyright (c) 2017 -
+         Present Tauri Apps Contributors）：MIT 全文见第 1 节，Apache License
+         2.0 全文见文末【附录：Apache License 2.0】。
+
+--------------------------------------------------------------------------------
+9. Android 端原生运行时库（仅随 Android APK 分发）
+--------------------------------------------------------------------------------
+   本应用 Android 版的原生外壳（Tauri 生成的 Gradle 工程）依赖并随 APK
+   分发以下库，均采用 Apache License 2.0（全文见文末【附录：Apache
+   License 2.0】）：
+
+   - AndroidX / Jetpack 组件（androidx.webkit / androidx.appcompat /
+     androidx.activity / androidx.lifecycle / androidx.core）
+       项目地址：https://github.com/androidx/androidx
+       版权：Copyright The Android Open Source Project
+       用途：WebView 承载、Activity 兼容层、沉浸式全屏控制等原生外壳基础能力。
+   - Material Components for Android（com.google.android.material）
+       项目地址：https://github.com/material-components/material-components-android
+       版权：Copyright Google LLC
+       用途：应用主题基础样式。
+   - Kotlin 标准库（org.jetbrains.kotlin:kotlin-stdlib）
+       项目地址：https://github.com/JetBrains/kotlin
+       版权：Copyright 2010-2025 JetBrains s.r.o. and Kotlin Programming Language contributors
+       用途：MainActivity 等原生外壳代码的运行时支持。
+
 
 ################################################################################
 二、开发与构建工具（仅在开发/构建阶段使用，不随应用分发）
@@ -311,7 +343,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 〔Node 构建链〕
 
 --------------------------------------------------------------------------------
-8. @tauri-apps/cli 与 tauri-build（同属 tauri-apps/tauri 仓库）
+10. @tauri-apps/cli 与 tauri-build（同属 tauri-apps/tauri 仓库）
 --------------------------------------------------------------------------------
    项目地址：https://github.com/tauri-apps/tauri
    许可证：MIT License 或 Apache License 2.0（二选一）
@@ -349,7 +381,7 @@ SOFTWARE.
    （另可选择 Apache License 2.0，版权同上；全文见文末【附录：Apache License 2.0】。）
 
 --------------------------------------------------------------------------------
-9. tauri-winres（Rust crate，构建期依赖）
+11. tauri-winres（Rust crate，构建期依赖）
 --------------------------------------------------------------------------------
    项目地址：https://github.com/tauri-apps/winres
    许可证：MIT License
@@ -387,7 +419,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 --------------------------------------------------------------------------------
-10. html-minifier-terser
+12. html-minifier-terser
 --------------------------------------------------------------------------------
    项目地址：https://github.com/terser/html-minifier-terser
    许可证：MIT License
@@ -419,7 +451,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
 --------------------------------------------------------------------------------
-11. serve
+13. serve
 --------------------------------------------------------------------------------
    项目地址：https://github.com/vercel/serve
    许可证：MIT License
@@ -436,7 +468,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 --------------------------------------------------------------------------------
-12. sharp
+14. sharp
 --------------------------------------------------------------------------------
    项目地址：https://github.com/lovell/sharp
    许可证：Apache License 2.0（全文见文末【附录：Apache License 2.0】）
@@ -447,7 +479,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
   工具本身不随包）〕
 
 --------------------------------------------------------------------------------
-13. mido
+15. mido
 --------------------------------------------------------------------------------
    项目地址：https://github.com/mido/mido
    许可证：MIT License
@@ -479,7 +511,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 --------------------------------------------------------------------------------
-14. NumPy
+16. NumPy
 --------------------------------------------------------------------------------
    项目地址：https://github.com/numpy/numpy
    许可证：BSD 3-Clause License
@@ -519,7 +551,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 --------------------------------------------------------------------------------
-15. SciPy
+17. SciPy
 --------------------------------------------------------------------------------
    项目地址：https://github.com/scipy/scipy
    许可证：BSD 3-Clause License
@@ -559,7 +591,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 --------------------------------------------------------------------------------
-16. miniaudio（pyminiaudio）
+18. miniaudio（pyminiaudio）
 --------------------------------------------------------------------------------
    项目地址：https://github.com/irmen/pyminiaudio
    许可证：MIT License
@@ -593,7 +625,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 --------------------------------------------------------------------------------
-17. basic-pitch
+19. basic-pitch
 --------------------------------------------------------------------------------
    项目地址：https://github.com/spotify/basic-pitch
    许可证：Apache License 2.0（全文见文末【附录：Apache License 2.0】）
@@ -635,7 +667,7 @@ Attribution 4.0 International. The dataset can be found at:
 https://zenodo.org/record/5578807#.YnRm5vPMKDU
 
 --------------------------------------------------------------------------------
-18. TensorFlow
+20. TensorFlow
 --------------------------------------------------------------------------------
    项目地址：https://github.com/tensorflow/tensorflow
    许可证：Apache License 2.0（全文见文末【附录：Apache License 2.0】）
@@ -643,7 +675,7 @@ https://zenodo.org/record/5578807#.YnRm5vPMKDU
    用途：basic-pitch 运行所依赖的机器学习框架（转录推理后端）。
 
 --------------------------------------------------------------------------------
-19. create-dmg（bundle_dmg.sh，构建期工具）
+21. create-dmg（bundle_dmg.sh，构建期工具）
 --------------------------------------------------------------------------------
    项目地址：https://github.com/create-dmg/create-dmg
              （本项目收编的是 Tauri 仓库内的派生版本，
@@ -657,6 +689,18 @@ https://zenodo.org/record/5578807#.YnRm5vPMKDU
          support/ 辅助模板），仅构建期使用，不随应用分发。
          由 make-dmg.cjs 调用。MIT 许可证全文见上文第 6 节（Tone.js）
          所附 MIT License 文本，版权人以本节所列为准。
+
+--------------------------------------------------------------------------------
+22. Gradle / Android Gradle Plugin / Kotlin Gradle Plugin（构建期工具）
+--------------------------------------------------------------------------------
+   项目地址：https://github.com/gradle/gradle
+             https://developer.android.com/build（Android Gradle Plugin）
+             https://github.com/JetBrains/kotlin（Kotlin Gradle Plugin）
+   许可证：Apache License 2.0（全文见文末【附录：Apache License 2.0】）
+   版权：Copyright Gradle Inc.；Copyright The Android Open Source Project；
+         Copyright 2010-2025 JetBrains s.r.o. and Kotlin Programming Language contributors
+   用途：Android APK 的构建系统（仅构建期使用；其中 gradle-wrapper.jar
+         随仓库源码分发，不随应用分发）。
 
 
 ################################################################################

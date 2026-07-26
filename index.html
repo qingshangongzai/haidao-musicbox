@@ -477,6 +477,8 @@
       justify-content: flex-end;
       pointer-events: none; /* re-enabled on the drag strip and buttons */
     }
+    /* Mobile (Android): no desktop window, so no drag strip or window buttons */
+    body.is-mobile .titlebar { display: none; }
     .titlebar .drag-region {
       position: absolute;
       inset: 0;
@@ -1609,12 +1611,20 @@
     // 960x640 design baseline so foreground content scales as one and never
     // overflows. WebView reports DPI-normalized CSS px, so this tracks DPI too.
     function applyUiScale() {
-      const s = Math.min(window.innerWidth / 960, window.innerHeight / 640);
-      const clamped = Math.max(0.75, Math.min(s, 2.5));
+      const w = window.innerWidth, h = window.innerHeight;
+      let s = Math.min(w / 960, h / 640);
+      // Wide screens (landscape phones run 16:9 up to 20:9 vs the 3:2 baseline):
+      // height is the scarce axis there, so damp the scale a further ~18% max to
+      // keep air between the island, lyrics and player card. 0 at ≤3:2 → 1 at ≈20:9.
+      const wide = Math.min(Math.max((w / h - 1.5) / 0.7, 0), 1);
+      s *= 1 - 0.18 * wide;
+      // Floor lowered from 0.75 so short phone viewports (~380-430px CSS height)
+      // actually reach their height-proportional scale instead of overflowing.
+      const clamped = Math.max(0.45, Math.min(s, 2.5));
       document.documentElement.style.setProperty("--s", clamped.toFixed(4));
-      // Player card follows a gentler curve than the scene, so it stays compact
-      // on large windows instead of magnifying at the full scene rate.
-      const cardScale = 1 + (clamped - 1) * 0.4;
+      // Player card: gentler curve upward (stays compact on large windows) but
+      // steeper downward so it also shrinks out of the way on small screens.
+      const cardScale = 1 + (clamped - 1) * (clamped < 1 ? 0.8 : 0.4);
       document.documentElement.style.setProperty("--sc", cardScale.toFixed(4));
     }
 
@@ -1750,21 +1760,28 @@
       const internals = window.__TAURI_INTERNALS__;
       if (!internals) throw new Error("Tauri runtime not available"); // 与主脚本入口守卫同义，快速短路
       document.addEventListener("contextmenu", (e) => e.preventDefault());
-      const invoke = (cmd) => internals.invoke(cmd);
-      document.getElementById("winMin").addEventListener("click", () => invoke("plugin:window|minimize"));
-      document.getElementById("winClose").addEventListener("click", () => invoke("plugin:window|close"));
-      const maxBtn = document.getElementById("winMax");
-      maxBtn.addEventListener("click", () => invoke("plugin:window|toggle_maximize"));
-      const updateMaxBtn = async () => {
-        try {
-          const maximized = await invoke("plugin:window|is_maximized");
-          maxBtn.classList.toggle("maximized", maximized);
-          maxBtn.title = maximized ? "还原" : "最大化";
-        } catch (_) { /* ignore */ }
-      };
-      window.addEventListener("resize", updateMaxBtn);
-      updateMaxBtn();
-      invoke("plugin:window|show"); // reveal the window once the page is ready (no white flash)
+      // Android has no desktop window: hide the title bar overlay and skip all
+      // window-plugin wiring (minimize/maximize/show don't exist on mobile,
+      // where the webview is shown automatically).
+      if (/android/i.test(navigator.userAgent)) {
+        document.body.classList.add("is-mobile");
+      } else {
+        const invoke = (cmd) => internals.invoke(cmd);
+        document.getElementById("winMin").addEventListener("click", () => invoke("plugin:window|minimize"));
+        document.getElementById("winClose").addEventListener("click", () => invoke("plugin:window|close"));
+        const maxBtn = document.getElementById("winMax");
+        maxBtn.addEventListener("click", () => invoke("plugin:window|toggle_maximize"));
+        const updateMaxBtn = async () => {
+          try {
+            const maximized = await invoke("plugin:window|is_maximized");
+            maxBtn.classList.toggle("maximized", maximized);
+            maxBtn.title = maximized ? "还原" : "最大化";
+          } catch (_) { /* ignore */ }
+        };
+        window.addEventListener("resize", updateMaxBtn);
+        updateMaxBtn();
+        invoke("plugin:window|show"); // reveal the window once the page is ready (no white flash)
+      }
     }
   </script>
 </body>

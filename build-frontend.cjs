@@ -1,8 +1,9 @@
 // 构建时前端组装脚本（海岛八音盒）
 // 将根目录的 index.html 压缩、并拷贝运行时资产到 dist/，供 Tauri 打包。
 // 与模板自带的 minify.cjs 不同：本项目的前端源码位于项目根目录（index.html
-// + src/assets + src/data），需要把运行时资产一并收集，且排除仅开发期使用
+// + src/assets），需要把运行时资产一并收集，且排除仅开发期使用
 // 的子目录（audio/ 原曲伴奏与人声 mp3、samples/ 已内嵌二进制的 WAV）。
+// src/data 的 JSON 已由 Rust 端 include_str! 编译进二进制，不随前端发布。
 
 const { minify } = require("html-minifier-terser");
 const fs = require("fs");
@@ -47,10 +48,9 @@ function copyDir(src, dest) {
   fs.writeFileSync(path.join(OUT, "index.html"), min);
   console.log("Minified index.html:", html.length, "->", min.length);
 
-  // 2. 拷贝运行时资产（images SVG / 字体 / vendor / JSON 数据），排除开发用子目录
-  //    许可证文本已由 Rust 端 read_license 以 include_str! 编译进二进制，无需拷贝。
+  // 2. 拷贝运行时资产（images SVG / 字体 / vendor），排除开发用子目录
+  //    许可证文本与 src/data 的 JSON 均已由 Rust 端 include_str! 编译进二进制，无需拷贝。
   copyDir(path.join(ROOT, "src", "assets"), path.join(OUT, "src", "assets"));
-  copyDir(path.join(ROOT, "src", "data"), path.join(OUT, "src", "data"));
 
   console.log("Frontend assembled at:", OUT);
 })();

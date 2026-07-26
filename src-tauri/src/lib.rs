@@ -198,51 +198,29 @@ struct SongBundle {
     arrangement: ArrangementBundle,
 }
 
-/// Locate the data directory: production (bundled resources) or dev (source tree).
-/// tauri.conf.json maps `../src/data/*` to `data/` inside the resource dir, so
-/// both `tauri dev` (target/debug/data) and installed bundles resolve the same way.
-fn locate_data_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    let resource = app.path().resource_dir().map_err(|e| e.to_string())?;
-    let prod = resource.join("data");
-    if prod.join("melody.json").exists() {
-        return Ok(prod);
-    }
-    // Fallback: CARGO_MANIFEST_DIR is src-tauri/, go up to project root. Only
-    // exists on the dev machine (e.g. `cargo run` without the tauri CLI).
-    let dev = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../src/data");
-    if dev.join("melody.json").exists() {
-        return Ok(dev);
-    }
-    Err("无法定位歌曲数据目录".into())
-}
+// The song data JSONs are compiled into the binary (same pattern as the WAV
+// samples and license files below): on Android the bundled resources live
+// inside the APK assets where `std::fs` cannot reach them, and embedding keeps
+// every platform on one code path with no runtime lookup to fail.
+static MELODY_JSON: &str = include_str!("../../src/data/melody.json");
+static ACCOMPANIMENT_JSON: &str = include_str!("../../src/data/accompaniment.json");
+static LYRICS_JSON: &str = include_str!("../../src/data/lyrics.json");
 
 #[tauri::command]
-fn load_song_data(app: tauri::AppHandle) -> Result<SongBundle, String> {
-    let data_dir = locate_data_dir(&app)?;
-
+fn load_song_data() -> Result<SongBundle, String> {
     // 1. melody.json (required)
-    let melody_path = data_dir.join("melody.json");
-    let melody_str = std::fs::read_to_string(&melody_path)
-        .map_err(|e| format!("melody.json 读取失败: {}", e))?;
-    let melody: MelodyData = serde_json::from_str(&melody_str)
+    let melody: MelodyData = serde_json::from_str(MELODY_JSON)
         .map_err(|e| format!("melody.json 解析失败: {}", e))?;
 
     // 2. accompaniment (optional separate file, or embedded in melody)
     let accompaniment = if melody.accompaniment.is_empty() {
-        let accomp_path = data_dir.join("accompaniment.json");
-        match std::fs::read_to_string(&accomp_path) {
-            Ok(s) => serde_json::from_str(&s).unwrap_or_default(),
-            Err(_) => Vec::new(),
-        }
+        serde_json::from_str(ACCOMPANIMENT_JSON).unwrap_or_default()
     } else {
         melody.accompaniment.clone()
     };
 
     // 3. lyrics.json (required)
-    let lyrics_path = data_dir.join("lyrics.json");
-    let lyrics_str = std::fs::read_to_string(&lyrics_path)
-        .map_err(|e| format!("lyrics.json 读取失败: {}", e))?;
-    let lyrics: LyricsData = serde_json::from_str(&lyrics_str)
+    let lyrics: LyricsData = serde_json::from_str(LYRICS_JSON)
         .map_err(|e| format!("lyrics.json 解析失败: {}", e))?;
 
     // 4. Pre-compute duration
@@ -265,6 +243,8 @@ fn platform_label() -> String {
         ("macos", "x86_64") => "Mac X64".to_string(),
         ("linux", "x86_64") => "Linux X64".to_string(),
         ("linux", "aarch64") => "Linux ARM".to_string(),
+        ("android", "aarch64") => "Android ARM".to_string(),
+        ("android", "x86_64") => "Android X64".to_string(),
         (os, arch) => format!("{} {}", os, arch),
     }
 }
@@ -274,25 +254,15 @@ fn get_version() -> String {
     format!("{} for {}", env!("CARGO_PKG_VERSION"), platform_label())
 }
 
-/// Hand an external http/https link off to the OS default browser.
+/// Hand an external http/https link off to the system default handler
+/// (browser on desktop, Intent on Android) via the opener plugin.
 #[tauri::command]
-fn open_external(url: String) {
+fn open_external(app: tauri::AppHandle, url: String) -> Result<(), String> {
     if url.starts_with("http://") || url.starts_with("https://") {
-        #[cfg(target_os = "windows")]
-        {
-            use std::os::windows::process::CommandExt;
-            // Use `cmd /c start "" "url"` instead of explorer.exe because
-            // explorer misinterprets '?' in query strings as a path wildcard.
-            let _ = std::process::Command::new("cmd")
-                .args(["/c", "start", "", &url])
-                .creation_flags(0x08000000) // CREATE_NO_WINDOW
-                .spawn();
-        }
-        #[cfg(target_os = "macos")]
-        {
-            let _ = std::process::Command::new("open").arg(&url).spawn();
-        }
+        use tauri_plugin_opener::OpenerExt;
+        app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())?;
     }
+    Ok(())
 }
 
 /// Read a bundled text file (license / dev log) by name (compiled into the binary via include_str!).
@@ -459,11 +429,8 @@ fn process_sample(wav_bytes: &[u8], target_rate: u32) -> Result<SampleData, Stri
 }
 
 #[tauri::command]
-fn load_samples(app: tauri::AppHandle, target_sample_rate: u32) -> Result<SamplePayload, String> {
-    let data_dir = locate_data_dir(&app)?;
-    let melody_str = std::fs::read_to_string(data_dir.join("melody.json"))
-        .map_err(|e| format!("melody.json 读取失败: {}", e))?;
-    let melody: MelodyData = serde_json::from_str(&melody_str)
+fn load_samples(target_sample_rate: u32) -> Result<SamplePayload, String> {
+    let melody: MelodyData = serde_json::from_str(MELODY_JSON)
         .map_err(|e| format!("melody.json 解析失败: {}", e))?;
 
     let groups: [(&str, &SynthConfig); 4] = [
@@ -505,6 +472,7 @@ fn load_samples(app: tauri::AppHandle, target_sample_rate: u32) -> Result<Sample
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             open_external,
             load_settings,

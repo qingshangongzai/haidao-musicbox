@@ -6,7 +6,8 @@
   "scripts": {
     "tauri": "tauri",
     "dev": "tauri dev",
-    "build": "tauri build && node make-dmg.cjs"
+    "build": "tauri build && node make-dmg.cjs",
+    "build:android": "tauri android build --apk --target aarch64 && node make-apk.cjs"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2",
