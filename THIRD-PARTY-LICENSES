@@ -642,6 +642,22 @@ https://zenodo.org/record/5578807#.YnRm5vPMKDU
    版权 / NOTICE：Copyright 2019 The TensorFlow Authors. All rights reserved.
    用途：basic-pitch 运行所依赖的机器学习框架（转录推理后端）。
 
+--------------------------------------------------------------------------------
+19. create-dmg（bundle_dmg.sh，构建期工具）
+--------------------------------------------------------------------------------
+   项目地址：https://github.com/create-dmg/create-dmg
+             （本项目收编的是 Tauri 仓库内的派生版本，
+             见 https://github.com/tauri-apps/tauri 中的 bundle_dmg.sh）
+   许可证：MIT License（create-dmg 原项目）；Tauri 派生修改部分为
+             Apache-2.0 OR MIT 双许可（文件头 SPDX 声明已保留）
+   版权：Copyright (c) 2008-2014 Andrey Tarantsov；
+         Copyright (c) 2020 Andrew Janke；
+         Copyright 2019-2024 Tauri Programme within The Commons Conservancy
+   用途：macOS dmg 安装镜像打包脚本（create-dmg/bundle_dmg.sh 及
+         support/ 辅助模板），仅构建期使用，不随应用分发。
+         由 make-dmg.cjs 调用。MIT 许可证全文见上文第 6 节（Tone.js）
+         所附 MIT License 文本，版权人以本节所列为准。
+
 
 ################################################################################
 附录：Apache License 2.0（供上文各 Apache 组件共同引用；版权人见对应条目）

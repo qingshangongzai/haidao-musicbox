@@ -288,6 +288,10 @@ fn open_external(url: String) {
                 .creation_flags(0x08000000) // CREATE_NO_WINDOW
                 .spawn();
         }
+        #[cfg(target_os = "macos")]
+        {
+            let _ = std::process::Command::new("open").arg(&url).spawn();
+        }
     }
 }
 
