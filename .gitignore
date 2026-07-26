@@ -32,3 +32,8 @@ src-tauri/icons/ios/
 tauri-shell-core-extracted/
 前端代码后移审查.md
 代码审查报告.md
+
+# ── macOS ────────────────────────────
+.DS_Store
+# dmg 背景图预览临时目录（gen-dmg-background.cjs 调试用）
+preview/
