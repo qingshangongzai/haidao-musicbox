@@ -352,6 +352,13 @@
       100% { transform: translate(114vw, 0)    rotate(-4deg); }
     }
 
+    /* Mobile heat relief: animated SVGs inside <img> can't ride the
+       compositor — the WebView re-rasterizes them every frame — so trim the
+       flock and the blurred small clouds on Android (class set by the
+       window-controls script). Desktop keeps the full scene. */
+    body.is-mobile .g4, body.is-mobile .g5,
+    body.is-mobile .c4, body.is-mobile .c6 { display: none; }
+
     /* ── Decoration: horizon band — island + drifting sailboat ───── */
     .island-bg {
       position: absolute;
@@ -913,6 +920,26 @@
       throw new Error("Tauri runtime not available");
     }
 
+    // Android WebView: per-pixel raster cost and battery budget are far
+    // tighter than desktop — this flag drives the mobile heat-relief paths
+    // (canvas DPR cap, decoration trims, larger audio buffers).
+    const IS_MOBILE = /android/i.test(navigator.userAgent);
+    // Larger audio buffers on mobile mean fewer audio-thread wakeups (cooler
+    // CPU); the ~100ms extra output latency is irrelevant for pure playback.
+    // Must run before any Tone node is created so the whole graph lands on
+    // this context.
+    if (IS_MOBILE) Tone.setContext(new Tone.Context({ latencyHint: "playback" }));
+    // All transport access goes through this binding: the bundled Tone 14.8
+    // freezes the `Tone.Transport` export to the *default* context at load
+    // time, so after setContext (mobile) that export would drive a transport
+    // no Part/Sampler is listening to. getTransport() resolves against the
+    // context that is current right here — the swapped one on mobile.
+    const transport = Tone.getTransport();
+    // Apply the mobile class before the first layout so the decoration trims
+    // (fewer gulls/clouds) take effect immediately; the window-controls module
+    // script re-adds it later, which is harmless.
+    if (IS_MOBILE) document.body.classList.add("is-mobile");
+
     // ---------- DOM ----------
     const el = {
       lyrics: document.getElementById("lyrics"),
@@ -1236,7 +1263,7 @@
 
         if (hasPiano && !prevPiano) {
           const rampStart = Math.max(0, t - preLag);
-          Tone.Transport.schedule(() => {
+          transport.schedule(() => {
             if (!layers.piano) return;
             pianoSynth.volume.value = -Infinity;
             pianoSynth.volume.rampTo(0, fadeSec);  // match music box level (0 dB)
@@ -1244,7 +1271,7 @@
         }
         if (hasGuitar && !prevGuitar) {
           const rampStart = Math.max(0, t - preLag);
-          Tone.Transport.schedule(() => {
+          transport.schedule(() => {
             if (!layers.guitar) return;
             guitarSynth.volume.value = -Infinity;
             guitarSynth.volume.rampTo(-4, fadeSec);
@@ -1284,7 +1311,7 @@
     function refreshAccompVolume(force) {
       if (!accompSynth) return;
       if (!layers.accomp) { accompSynth.volume.value = -Infinity; accompZone = null; return; }
-      const zone = inInstrumental(Tone.Transport.seconds);
+      const zone = inInstrumental(transport.seconds);
       if (!force && zone === accompZone) return;
       accompZone = zone;
       const target = zone ? accompSoloDb : accompVolumeDb;
@@ -1318,10 +1345,10 @@
       // Apply a seek made before the audio graph existed, so playback starts
       // from where the user dragged the knob rather than from the beginning.
       if (pendingSeek != null) {
-        Tone.Transport.seconds = pendingSeek;
+        transport.seconds = pendingSeek;
         pendingSeek = null;
       }
-      Tone.Transport.start();
+      transport.start();
       isPlaying = true;
       el.playBtn.textContent = "⏸ 暂停";
       el.stopBtn.disabled = false;
@@ -1329,15 +1356,15 @@
     }
 
     function pause() {
-      Tone.Transport.pause();
+      transport.pause();
       isPlaying = false;
       el.playBtn.textContent = "▶ 播放";
       clearError();
     }
 
     function stop() {
-      Tone.Transport.stop();
-      Tone.Transport.seconds = 0;
+      transport.stop();
+      transport.seconds = 0;
       releaseAllSynths();
       isPlaying = false;
       el.playBtn.textContent = "▶ 播放";
@@ -1353,8 +1380,8 @@
 
     // Reached the end -> stop and reset
     function handleEnded() {
-      Tone.Transport.stop();
-      Tone.Transport.seconds = 0;
+      transport.stop();
+      transport.seconds = 0;
       releaseAllSynths();
       isPlaying = false;
       el.playBtn.textContent = "▶ 播放";
@@ -1381,7 +1408,7 @@
         el.totTime.innerHTML = '<img class="port-icon" src="./src/assets/images/island.svg" alt="海岛" title="海岛 · 终点">';
       } else {
         el.totTime.textContent = formatTime(totalDuration);
-        el.curTime.textContent = formatTime(audioReady ? Tone.Transport.seconds : 0);
+        el.curTime.textContent = formatTime(audioReady ? transport.seconds : 0);
       }
     }
 
@@ -1392,7 +1419,7 @@
       const target = ratio * totalDuration;
       if (audioReady) {
         // Tone.Part + Transport re-schedule future notes automatically after seek
-        Tone.Transport.seconds = target;
+        transport.seconds = target;
         releaseAllSynths(); // silence notes ringing across the jump
       } else {
         // Audio graph not built yet: remember where the user dragged so the
@@ -1494,7 +1521,7 @@
 
     // ---------- 4c. Lyrics (karaoke, per-character) ----------
     // The melody and accompaniment are both scheduled from transport 0, so
-    // lyric timestamps map directly onto Tone.Transport.seconds — no offset
+    // lyric timestamps map directly onto transport.seconds — no offset
     // or time-scale correction is needed here.
     // NOTE: loadLyrics merged into loadSongData() — Tauri path loads all data
     // in one IPC call; browser fallback fetches lyrics inside loadSongData().
@@ -1599,12 +1626,17 @@
     let smoothLevel = 0;
 
     function setupCanvasDPR() {
-      const dpr = window.devicePixelRatio || 1;
+      // Cap the backing-store resolution: phones report DPR 2.5-3.5, which
+      // multiplies the per-frame fill cost several times over for soft wave
+      // gradients where the extra pixels are invisible. Desktop caps at 2.5
+      // (effectively today's behavior).
+      const dpr = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.5 : 2.5);
       const cssW = el.canvas.clientWidth || 504;
       const cssH = el.canvas.clientHeight || 90;
       el.canvas.width = Math.round(cssW * dpr);
       el.canvas.height = Math.round(cssH * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      buildWaveGradients(cssH);
     }
 
     // Uniform UI scale: take the smaller of the width/height ratios against the
@@ -1663,6 +1695,20 @@
         grad: ["rgba(56, 138, 190, 0.55)", "rgba(26, 100, 158, 0.92)"] },
     ];
 
+    // Prebuild each layer's fill gradient once per canvas (re)size instead of
+    // six createLinearGradient calls per frame. The vertical span uses the
+    // layer's maximum amplitude rather than the live energy amplitude — the
+    // stop positions shift by a few px at most, which is imperceptible.
+    function buildWaveGradients(h) {
+      for (const cfg of waveLayers) {
+        const maxAmp = Math.min(cfg.baseAmp + cfg.energyAmp, 0.55) * h;
+        const grad = ctx.createLinearGradient(0, cfg.yBase * h - maxAmp, 0, h);
+        grad.addColorStop(0, cfg.grad[0]);
+        grad.addColorStop(1, cfg.grad[1]);
+        cfg.fill = grad;
+      }
+    }
+
     function waveY(cfg, nx, time, amp, mid) {
       const TAU = Math.PI * 2;
       const s = Math.sin(nx * TAU * cfg.freq + time * cfg.speed + cfg.phase) * 0.6
@@ -1674,17 +1720,15 @@
       const amp = Math.min(cfg.baseAmp + energy * cfg.energyAmp, 0.55) * h;
       const mid = cfg.yBase * h;
       ctx.beginPath();
-      for (let x = 0; x <= w; x += 3) {
-        const y = waveY(cfg, x / w, time, amp, mid);
-        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      }
+      // 6px steps suffice for these low-frequency swells (halves the points);
+      // the final sample is pinned to x = w so the right edge stays closed.
+      ctx.moveTo(0, waveY(cfg, 0, time, amp, mid));
+      for (let x = 6; x < w; x += 6) ctx.lineTo(x, waveY(cfg, x / w, time, amp, mid));
+      ctx.lineTo(w, waveY(cfg, 1, time, amp, mid));
       ctx.lineTo(w, h);
       ctx.lineTo(0, h);
       ctx.closePath();
-      const grad = ctx.createLinearGradient(0, mid - amp, 0, h);
-      grad.addColorStop(0, cfg.grad[0]);
-      grad.addColorStop(1, cfg.grad[1]);
-      ctx.fillStyle = grad;
+      ctx.fillStyle = cfg.fill;
       ctx.fill();
     }
 
@@ -1702,14 +1746,18 @@
       // performance.now keeps the swell flowing even before audio starts
       const time = performance.now() * 0.001;
       for (const layer of waveLayers) drawWaveLayer(layer, energy, time, w, h);
-
-      requestAnimationFrame(draw);
     }
 
-    function progressLoop() {
-      renderLyrics(Tone.Transport.seconds); // karaoke lyrics follow the transport (play/pause/seek/stop)
+    function progressTick() {
+      const secs = transport.seconds;
+      // karaoke lyrics follow the transport (play/pause/seek/stop) — but skip
+      // the DOM writes entirely while the clock is frozen (paused, idle):
+      // they would only re-write identical styles.
+      if (secs !== lastLyricTime) {
+        renderLyrics(secs);
+        lastLyricTime = secs;
+      }
       if (audioReady && !isSeeking) {
-        const secs = Tone.Transport.seconds;
         if (isPlaying && totalDuration > 0 && secs >= totalDuration) {
           handleEnded();
         } else if (isPlaying) {
@@ -1717,11 +1765,33 @@
           refreshAccompVolume(false);
         }
       }
-      requestAnimationFrame(progressLoop);
+    }
+
+    // Single throttled UI loop. rAF fires at the native refresh rate (up to
+    // 120Hz on phones), but the slow swell and karaoke wipe read fine at
+    // ~30fps — and ~20fps while idle. Thresholds sit just under the target
+    // period so frame quantization lands on the intended cadence. The rAF
+    // chain itself stays alive, so resuming playback picks up instantly.
+    let lastTickTs = 0;
+    let lastLyricTime = -1;
+    function mainLoop(ts) {
+      requestAnimationFrame(mainLoop);
+      const interval = isPlaying ? 30 : 45; // ms -> ~30fps playing, ~20fps idle
+      if (ts - lastTickTs < interval) return;
+      lastTickTs = ts;
+      draw();
+      progressTick();
     }
 
     // ---------- Init ----------
-    window.addEventListener("resize", setupCanvasDPR);
+    // Debounced: dragging a window edge fires resize at high frequency; the
+    // canvas backing-store resize + gradient rebuild only needs the settled
+    // size. applyUiScale stays immediate (two cheap CSS-variable writes).
+    let resizeTimer = 0;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(setupCanvasDPR, 100);
+    });
     window.addEventListener("resize", applyUiScale);
     applyUiScale();
     setupCanvasDPR();
@@ -1749,8 +1819,7 @@
       } catch (_) { /* keep version blank on failure */ }
     })();
     applyProgressLabels();
-    requestAnimationFrame(draw);
-    requestAnimationFrame(progressLoop);
+    requestAnimationFrame(mainLoop);
     loadSongData();
   </script>
 
