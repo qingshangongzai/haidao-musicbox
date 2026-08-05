@@ -16,14 +16,21 @@ SR = 44100          # sample rate
 BIT_DEPTH = 16
 OUT_DIR = "src/assets/samples"
 
-# ── Notes to generate ──────────────────────────────────────────────
-# MIDI pitch → name, frequency.  C4/C5/C6 are the minimum required;
-# we also generate C3 for better low-range interpolation.
+# ── Notes to generate: one sample every 3 semitones across the whole
+# used range (C3-C6). Tone.Sampler resamples from the nearest sample, so
+# an octave-spaced set forced up to 12-semitone shifts that smeared the
+# pluck transient into an audible "sand" noise; ±1.5 semitones of
+# pitch-shift is inaudible. Files are named by note.
+SEMITONE_STEP = 3
+START_PITCH = 48   # C3
+END_PITCH = 84     # C6
+NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 NOTES = {
-    "C3": {"pitch": 48, "freq": 130.81},
-    "C4": {"pitch": 60, "freq": 261.63},
-    "C5": {"pitch": 72, "freq": 523.25},
-    "C6": {"pitch": 84, "freq": 1046.50},
+    NOTE_NAMES[p % 12] + str(p // 12 - 1): {
+        "pitch": p,
+        "freq": 440.0 * (2 ** ((p - 69) / 12)),
+    }
+    for p in range(START_PITCH, END_PITCH + 1, SEMITONE_STEP)
 }
 
 # ── Inharmonic ratios for a metal bar (cantilever-like) ────────────

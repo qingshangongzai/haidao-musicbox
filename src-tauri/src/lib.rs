@@ -286,17 +286,47 @@ fn read_license(name: String) -> Result<String, String> {
 
 static SAMPLE_BYTES: &[(&str, &[u8])] = &[
     ("music-box-C3.wav", include_bytes!("../../src/assets/samples/music-box-C3.wav")),
+    ("music-box-D#3.wav", include_bytes!("../../src/assets/samples/music-box-D#3.wav")),
+    ("music-box-F#3.wav", include_bytes!("../../src/assets/samples/music-box-F#3.wav")),
+    ("music-box-A3.wav", include_bytes!("../../src/assets/samples/music-box-A3.wav")),
     ("music-box-C4.wav", include_bytes!("../../src/assets/samples/music-box-C4.wav")),
+    ("music-box-D#4.wav", include_bytes!("../../src/assets/samples/music-box-D#4.wav")),
+    ("music-box-F#4.wav", include_bytes!("../../src/assets/samples/music-box-F#4.wav")),
+    ("music-box-A4.wav", include_bytes!("../../src/assets/samples/music-box-A4.wav")),
     ("music-box-C5.wav", include_bytes!("../../src/assets/samples/music-box-C5.wav")),
+    ("music-box-D#5.wav", include_bytes!("../../src/assets/samples/music-box-D#5.wav")),
+    ("music-box-F#5.wav", include_bytes!("../../src/assets/samples/music-box-F#5.wav")),
+    ("music-box-A5.wav", include_bytes!("../../src/assets/samples/music-box-A5.wav")),
     ("music-box-C6.wav", include_bytes!("../../src/assets/samples/music-box-C6.wav")),
+    ("piano-C3.wav", include_bytes!("../../src/assets/samples/piano-C3.wav")),
+    ("piano-D#3.wav", include_bytes!("../../src/assets/samples/piano-D#3.wav")),
+    ("piano-F#3.wav", include_bytes!("../../src/assets/samples/piano-F#3.wav")),
+    ("piano-A3.wav", include_bytes!("../../src/assets/samples/piano-A3.wav")),
     ("piano-C4.wav", include_bytes!("../../src/assets/samples/piano-C4.wav")),
+    ("piano-D#4.wav", include_bytes!("../../src/assets/samples/piano-D#4.wav")),
+    ("piano-F#4.wav", include_bytes!("../../src/assets/samples/piano-F#4.wav")),
+    ("piano-A4.wav", include_bytes!("../../src/assets/samples/piano-A4.wav")),
     ("piano-C5.wav", include_bytes!("../../src/assets/samples/piano-C5.wav")),
+    ("piano-D#5.wav", include_bytes!("../../src/assets/samples/piano-D#5.wav")),
+    ("piano-F#5.wav", include_bytes!("../../src/assets/samples/piano-F#5.wav")),
+    ("piano-A5.wav", include_bytes!("../../src/assets/samples/piano-A5.wav")),
     ("piano-C6.wav", include_bytes!("../../src/assets/samples/piano-C6.wav")),
+    ("piano-D#6.wav", include_bytes!("../../src/assets/samples/piano-D#6.wav")),
+    ("piano-F#6.wav", include_bytes!("../../src/assets/samples/piano-F#6.wav")),
+    ("piano-A6.wav", include_bytes!("../../src/assets/samples/piano-A6.wav")),
     ("piano-C7.wav", include_bytes!("../../src/assets/samples/piano-C7.wav")),
-    ("piano-C8.wav", include_bytes!("../../src/assets/samples/piano-C8.wav")),
     ("guitar-C3.wav", include_bytes!("../../src/assets/samples/guitar-C3.wav")),
+    ("guitar-D#3.wav", include_bytes!("../../src/assets/samples/guitar-D#3.wav")),
+    ("guitar-F#3.wav", include_bytes!("../../src/assets/samples/guitar-F#3.wav")),
+    ("guitar-A3.wav", include_bytes!("../../src/assets/samples/guitar-A3.wav")),
     ("guitar-C4.wav", include_bytes!("../../src/assets/samples/guitar-C4.wav")),
+    ("guitar-D#4.wav", include_bytes!("../../src/assets/samples/guitar-D#4.wav")),
+    ("guitar-F#4.wav", include_bytes!("../../src/assets/samples/guitar-F#4.wav")),
+    ("guitar-A4.wav", include_bytes!("../../src/assets/samples/guitar-A4.wav")),
     ("guitar-C5.wav", include_bytes!("../../src/assets/samples/guitar-C5.wav")),
+    ("guitar-D#5.wav", include_bytes!("../../src/assets/samples/guitar-D#5.wav")),
+    ("guitar-F#5.wav", include_bytes!("../../src/assets/samples/guitar-F#5.wav")),
+    ("guitar-A5.wav", include_bytes!("../../src/assets/samples/guitar-A5.wav")),
     ("guitar-C6.wav", include_bytes!("../../src/assets/samples/guitar-C6.wav")),
 ];
 
@@ -447,7 +477,7 @@ fn load_samples(target_sample_rate: u32) -> Result<SamplePayload, String> {
             let filename = url.rsplit('/').next().unwrap_or(url.as_str());
             // Isolate per-note failures: a missing/undecodable sample skips only
             // that note (the Sampler pitch-shifts from the remaining notes), and
-            // an empty instrument later falls back to FM synthesis on the JS side
+            // an empty instrument is muted on the JS side (no synthesis fallback)
             // — one bad path never drops the real timbres of other instruments.
             let Some(bytes) = SAMPLE_BYTES
                 .iter()

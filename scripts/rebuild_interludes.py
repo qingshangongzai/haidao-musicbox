@@ -26,6 +26,12 @@ over a soft low broken-chord accompaniment.
 
 Everything outside the two interlude windows is untouched. Re-run after
 scripts/transcribe_interludes.py to reproduce.
+
+NOTE (manual polish): the first two INT2 blocks (176.413 / 177.211) are
+hand-tuned to Fmaj9 (F3-C4-A4 / F3-C4-G4) so they sit consonant under the
+held melody G4 (176.0-180.1s). Re-running this script reverts those two
+blocks to the raw jianpu voicings (F4/A4 against G4 = beating M2) — reapply
+the Fmaj9 polish if you regenerate.
 """
 import json
 import os
@@ -124,11 +130,20 @@ def build_melody(spec):
         for i, g in enumerate(groups):
             t = a + i * dt
             dur = round(dt * 0.95, 4)
-            top = max(g)
+            # Fold dotted high notes into the song's register (<= E5), drop
+            # duplicates the fold creates (e.g. [81,69,65] -> 81 folds onto 69),
+            # then drop the lower note of any semitone pair so the block has no
+            # beating m2/M7 (e.g. [72,71,..] -> keep C5, drop B4).
+            folded = []
             for p in g:
-                pp = p - 12 if p > 76 else p   # keep melody in the song's register (<= E5)
-                out.append(note(pp, t, dur, 0.6 if p == top else 0.4))
-            out.append(note(min(g) - 12, t, dur, 0.4))   # octave-lower bass root
+                pp = p - 12 if p > 76 else p
+                if pp not in folded:
+                    folded.append(pp)
+            cleaned = [pp for pp in folded if pp + 1 not in folded]
+            top = max(cleaned)
+            for p in cleaned:
+                out.append(note(p, t, dur, 0.6 if p == top else 0.4))
+            out.append(note(min(cleaned) - 12, t, dur, 0.4))   # octave-lower bass root
         for t, p, d, v in spec.get("tail", []):
             out.append(note(p, t, d, v))
         return out

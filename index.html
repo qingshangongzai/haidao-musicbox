@@ -973,16 +973,25 @@
     };
 
     // ---------- State ----------
+
+    // Mix levels (dB). Single source of truth — keep in sync with the
+    // volumeDb / soloVolumeDb values in src/data/melody.json (accompSynth).
+    const VOL_MUSICBOX = -10;    // lead music box layer
+    const VOL_PIANO = -10;       // lead piano layer (matches music box)
+    const VOL_GUITAR = -13;      // lead guitar layer (3 dB under piano)
+    const VOL_ACCOMP = -17;      // accompaniment bed under vocals
+    const VOL_ACCOMP_SOLO = -11; // boosted in instrumental sections
+
     let melody = null;         // parsed melody.json
     let accompNotes = [];      // parsed accompaniment array
     let totalDuration = 0;     // song length = melody duration (pure synthesis playback)
-    let synth = null;          // Tone.Sampler or Tone.PolySynth (music box)
-    let pianoSynth = null;     // Tone.PolySynth (piano)
-    let guitarSynth = null;    // Tone.PolySynth (guitar)
+    let synth = null;          // Tone.Sampler (music box); null = 采样不可用已静音
+    let pianoSynth = null;     // Tone.Sampler (piano); null = 采样不可用已静音
+    let guitarSynth = null;    // Tone.Sampler (guitar); null = 采样不可用已静音
     let accompSynth = null;   // Tone.Sampler (accompaniment: piano timbre)
-    let accompVolumeDb = -9;   // accompaniment bed volume (from meta.accompSynth)
-    let accompSoloDb = -3;     // boosted volume in instrumental sections (intro/interludes/outro)
-    let output = null;         // Tone.Limiter -> destination (mix safety)
+    let accompVolumeDb = VOL_ACCOMP;      // accompaniment bed volume (from meta.accompSynth)
+    let accompSoloDb = VOL_ACCOMP_SOLO;   // boosted volume in instrumental sections (intro/interludes/outro)
+    let output = null;         // Tone.Compressor -> destination (mix safety)
     let analyser = null;       // Tone.Analyser
     let part = null;           // Tone.Part (music box melody)
     let pianoPart = null;      // Tone.Part (piano melody)
@@ -1088,44 +1097,10 @@
       return new Tone.ToneAudioBuffer(buf);
     }
 
-    // Per-instrument synthesis fallback presets, used only when Rust sample
-    // delivery fails (see ensureAudio). Each entry is a distinct timbre; the
-    // piano/guitar/accomp envelopes are intentionally hardcoded rather than
-    // reading cfg.attack/release — do not "unify" them with the synth cfg.
-    const FALLBACK_SYNTHS = {
-      // Bright bell-like FM timbre; envelope follows the music-box cfg.
-      musicbox: (cfg) => new Tone.PolySynth(Tone.FMSynth, {
-        harmonicity: 3.5,
-        modulationIndex: 18,
-        oscillator: { type: "sine" },
-        envelope: { attack: cfg.attack, decay: 0.3, sustain: 0, release: cfg.release },
-        modulation: { type: "square" },
-        modulationEnvelope: { attack: 0.001, decay: 0.18, sustain: 0, release: 0.2 },
-      }),
-      // Triangle-wave poly synth standing in for the piano.
-      piano: () => new Tone.PolySynth(Tone.Synth, {
-        oscillator: { type: "triangle" },
-        envelope: { attack: 0.008, decay: 0.8, sustain: 0.3, release: 1.5 },
-      }),
-      // Nylon-string plucked FM timbre.
-      guitar: () => new Tone.PolySynth(Tone.FMSynth, {
-        harmonicity: 1.5,
-        modulationIndex: 2.5,
-        oscillator: { type: "triangle" },
-        envelope: { attack: 0.005, decay: 0.7, sustain: 0.08, release: 1.0 },
-        modulation: { type: "sine" },
-        modulationEnvelope: { attack: 0.002, decay: 0.35, sustain: 0, release: 0.3 },
-      }),
-      // Soft FM timbre for the synthesized backing.
-      accomp: () => new Tone.PolySynth(Tone.FMSynth, {
-        harmonicity: 2.5,
-        modulationIndex: 10,
-        oscillator: { type: "sine" },
-        envelope: { attack: 0.003, decay: 0.5, sustain: 0, release: 1.2 },
-        modulation: { type: "triangle" },
-        modulationEnvelope: { attack: 0.002, decay: 0.25, sustain: 0, release: 0.2 },
-      }),
-    };
+    // FM-synthesis fallbacks removed (2026-08): any FM timbre sneaking into the
+    // mix was a fallback triggered by failed sample delivery. Instruments now
+    // mute instead, so a missing sample is audible as silence — never as a
+    // wrong timbre. See makeInstrument().
 
     async function ensureAudio() {
       if (audioReady) return;
@@ -1153,13 +1128,16 @@
         return Object.keys(buffers).length ? buffers : null;
       };
 
-      // Build one instrument: real samples when available, otherwise the
-      // matching FALLBACK_SYNTHS preset. Synth configs and their
-      // attack/release are required fields already validated by Rust
-      // deserialization — read them directly.
+      // Build one instrument from Rust-delivered samples. If a timbre's
+      // samples are unavailable the instrument stays null (muted) — there is
+      // no synthesis fallback, so a missing sample is audible as silence
+      // rather than as an FM timbre sneaking into the mix.
       const makeInstrument = (instKey, label, cfg) => {
         const buffers = sampleBuffersFor(instKey);
-        if (!buffers) return FALLBACK_SYNTHS[instKey](cfg);
+        if (!buffers) {
+          console.warn(label + ": samples unavailable — instrument muted");
+          return null;
+        }
         return new Tone.Sampler({
           urls: buffers,
           attack: cfg.attack,
@@ -1171,33 +1149,45 @@
         });
       };
 
-      // Mix bus: every instrument -> analyser -> limiter -> destination
+      // Mix bus: every instrument -> analyser -> gentle compressor -> destination.
+      // A Limiter with its hard-wired 10ms release pumped on dense notes and
+      // sounded like current noise; a 4:1 compressor with a smooth 250ms release
+      // only tames the rare peak while leaving dynamics (the "wave" swell of
+      // the interludes) intact.
       analyser = new Tone.Analyser("waveform", 256);
-      output = new Tone.Limiter(-2).toDestination(); // mix-bus safety against clipping
+      output = new Tone.Compressor({ threshold: -2, ratio: 4, attack: 0.003, release: 0.25, knee: 3 }).toDestination();
       analyser.connect(output);
 
       synth = makeInstrument("musicbox", "Music-box", melody.meta.synth);
-      synth.volume.value = 0;
-      synth.connect(analyser);
+      if (synth) {
+        synth.volume.value = VOL_MUSICBOX;
+        synth.connect(analyser);
+      }
 
       pianoSynth = makeInstrument("piano", "Piano", melody.meta.pianoSynth);
-      pianoSynth.volume.value = -Infinity;
-      pianoSynth.connect(analyser);
+      if (pianoSynth) {
+        pianoSynth.volume.value = -Infinity;
+        pianoSynth.connect(analyser);
+      }
 
       guitarSynth = makeInstrument("guitar", "Guitar", melody.meta.guitarSynth);
-      guitarSynth.volume.value = -Infinity;
-      guitarSynth.connect(analyser);
+      if (guitarSynth) {
+        guitarSynth.volume.value = -Infinity;
+        guitarSynth.connect(analyser);
+      }
 
       // Accompaniment: reuse the piano timbre (dedicated Sampler) so the
       // synthesized backing matches the lead instruments.
       if (accompNotes.length) {
         const accompCfg = melody.meta.accompSynth;
         // volumeDb / soloVolumeDb are Option<f64> on the Rust side — may be absent
-        accompVolumeDb = accompCfg.volumeDb ?? -9;
-        accompSoloDb = accompCfg.soloVolumeDb ?? -3;
+        accompVolumeDb = accompCfg.volumeDb ?? VOL_ACCOMP;
+        accompSoloDb = accompCfg.soloVolumeDb ?? VOL_ACCOMP_SOLO;
         accompSynth = makeInstrument("accomp", "Accompaniment (piano)", accompCfg);
-        accompSynth.volume.value = accompVolumeDb;
-        accompSynth.connect(analyser);
+        if (accompSynth) {
+          accompSynth.volume.value = accompVolumeDb;
+          accompSynth.connect(analyser);
+        }
       }
 
       buildParts();
@@ -1223,7 +1213,7 @@
         .map((n) => [n.time + guitarLag, n]);
 
       if (part) { part.dispose(); }
-      if (musicboxNotes.length) {
+      if (musicboxNotes.length && synth) {
         part = new Tone.Part((time, note) => {
           synth.triggerAttackRelease(note.name, note.duration, time, note.velocity);
         }, musicboxNotes);
@@ -1231,7 +1221,7 @@
       }
 
       if (pianoPart) { pianoPart.dispose(); }
-      if (pianoNotes.length) {
+      if (pianoNotes.length && pianoSynth) {
         pianoPart = new Tone.Part((time, note) => {
           pianoSynth.triggerAttackRelease(note.name, note.duration, time, note.velocity);
         }, pianoNotes);
@@ -1239,7 +1229,7 @@
       }
 
       if (guitarPart) { guitarPart.dispose(); }
-      if (guitarNotes.length) {
+      if (guitarNotes.length && guitarSynth) {
         guitarPart = new Tone.Part((time, note) => {
           guitarSynth.triggerAttackRelease(note.name, note.duration, time, note.velocity);
         }, guitarNotes);
@@ -1264,17 +1254,17 @@
         if (hasPiano && !prevPiano) {
           const rampStart = Math.max(0, t - preLag);
           transport.schedule(() => {
-            if (!layers.piano) return;
+            if (!layers.piano || !pianoSynth) return;
             pianoSynth.volume.value = -Infinity;
-            pianoSynth.volume.rampTo(0, fadeSec);  // match music box level (0 dB)
+            pianoSynth.volume.rampTo(VOL_PIANO, fadeSec);  // match music box level
           }, rampStart);
         }
         if (hasGuitar && !prevGuitar) {
           const rampStart = Math.max(0, t - preLag);
           transport.schedule(() => {
-            if (!layers.guitar) return;
+            if (!layers.guitar || !guitarSynth) return;
             guitarSynth.volume.value = -Infinity;
-            guitarSynth.volume.rampTo(-4, fadeSec);
+            guitarSynth.volume.rampTo(VOL_GUITAR, fadeSec);
           }, rampStart);
         }
 
@@ -1320,11 +1310,11 @@
     }
 
     function applyLayers() {
-      if (synth) synth.volume.value = layers.musicbox ? 0 : -Infinity;
+      if (synth) synth.volume.value = layers.musicbox ? VOL_MUSICBOX : -Infinity;
       // Piano & guitar: only force mute when disabled; when enabled,
       // section-entry ramps (scheduled in buildParts) handle the volume.
-      if (pianoSynth) pianoSynth.volume.value = layers.piano ? 0 : -Infinity;
-      if (guitarSynth) guitarSynth.volume.value = layers.guitar ? -4 : -Infinity;
+      if (pianoSynth) pianoSynth.volume.value = layers.piano ? VOL_PIANO : -Infinity;
+      if (guitarSynth) guitarSynth.volume.value = layers.guitar ? VOL_GUITAR : -Infinity;
       refreshAccompVolume(true);  // accomp: zone-aware level (boosted in instrumental sections)
       console.log("layers:", JSON.stringify(layers),
         "| musicbox vol:", synth ? synth.volume.value : "N/A",

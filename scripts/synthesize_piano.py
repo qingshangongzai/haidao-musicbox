@@ -16,12 +16,21 @@ SR = 44100          # sample rate
 BIT_DEPTH = 16
 OUT_DIR = "src/assets/samples"
 
-# ── Notes to generate (one octave higher than music box) ───────────
+# ── Notes to generate: one sample every 3 semitones across the whole
+# used range (C3-C7). Tone.Sampler resamples from the nearest sample, so
+# an octave-spaced set (C5/C6/C7/C8) forced 12-17 semitone shifts that
+# smeared the hammer transient into an audible "sand" noise; ±1.5
+# semitones of pitch-shift is inaudible. Files are named by note.
+SEMITONE_STEP = 3
+START_PITCH = 48   # C3
+END_PITCH = 96     # C7
+NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 NOTES = {
-    "C5": {"pitch": 72, "freq": 523.25},
-    "C6": {"pitch": 84, "freq": 1046.50},
-    "C7": {"pitch": 96, "freq": 2093.00},
-    "C8": {"pitch": 108, "freq": 4186.01},
+    NOTE_NAMES[p % 12] + str(p // 12 - 1): {
+        "pitch": p,
+        "freq": 440.0 * (2 ** ((p - 69) / 12)),
+    }
+    for p in range(START_PITCH, END_PITCH + 1, SEMITONE_STEP)
 }
 
 # ── Harmonic series (pure integer ratios — piano string physics) ───

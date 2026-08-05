@@ -10,47 +10,91 @@
       "type": "Sampler",
       "sampleUrls": {
         "C3": "src/assets/music-box-C3.wav",
+        "D#3": "src/assets/music-box-D#3.wav",
+        "F#3": "src/assets/music-box-F#3.wav",
+        "A3": "src/assets/music-box-A3.wav",
         "C4": "src/assets/music-box-C4.wav",
+        "D#4": "src/assets/music-box-D#4.wav",
+        "F#4": "src/assets/music-box-F#4.wav",
+        "A4": "src/assets/music-box-A4.wav",
         "C5": "src/assets/music-box-C5.wav",
+        "D#5": "src/assets/music-box-D#5.wav",
+        "F#5": "src/assets/music-box-F#5.wav",
+        "A5": "src/assets/music-box-A5.wav",
         "C6": "src/assets/music-box-C6.wav"
       },
-      "attack": 0.005,
-      "release": 1.2
+      "attack": 0.02,
+      "release": 0.7
     },
     "pianoSynth": {
       "type": "Sampler",
       "sampleUrls": {
+        "C3": "src/assets/piano-C3.wav",
+        "D#3": "src/assets/piano-D#3.wav",
+        "F#3": "src/assets/piano-F#3.wav",
+        "A3": "src/assets/piano-A3.wav",
+        "C4": "src/assets/piano-C4.wav",
+        "D#4": "src/assets/piano-D#4.wav",
+        "F#4": "src/assets/piano-F#4.wav",
+        "A4": "src/assets/piano-A4.wav",
         "C5": "src/assets/piano-C5.wav",
+        "D#5": "src/assets/piano-D#5.wav",
+        "F#5": "src/assets/piano-F#5.wav",
+        "A5": "src/assets/piano-A5.wav",
         "C6": "src/assets/piano-C6.wav",
-        "C7": "src/assets/piano-C7.wav",
-        "C8": "src/assets/piano-C8.wav"
+        "D#6": "src/assets/piano-D#6.wav",
+        "F#6": "src/assets/piano-F#6.wav",
+        "A6": "src/assets/piano-A6.wav",
+        "C7": "src/assets/piano-C7.wav"
       },
-      "attack": 0.001,
-      "release": 0.6
+      "attack": 0.008,
+      "release": 0.5
     },
     "guitarSynth": {
       "type": "Sampler",
       "sampleUrls": {
         "C3": "src/assets/guitar-C3.wav",
+        "D#3": "src/assets/guitar-D#3.wav",
+        "F#3": "src/assets/guitar-F#3.wav",
+        "A3": "src/assets/guitar-A3.wav",
         "C4": "src/assets/guitar-C4.wav",
+        "D#4": "src/assets/guitar-D#4.wav",
+        "F#4": "src/assets/guitar-F#4.wav",
+        "A4": "src/assets/guitar-A4.wav",
         "C5": "src/assets/guitar-C5.wav",
+        "D#5": "src/assets/guitar-D#5.wav",
+        "F#5": "src/assets/guitar-F#5.wav",
+        "A5": "src/assets/guitar-A5.wav",
         "C6": "src/assets/guitar-C6.wav"
       },
-      "attack": 0.005,
-      "release": 0.8
+      "attack": 0.015,
+      "release": 0.6
     },
     "accompSynth": {
       "type": "Sampler",
       "sampleUrls": {
+        "C3": "src/assets/piano-C3.wav",
+        "D#3": "src/assets/piano-D#3.wav",
+        "F#3": "src/assets/piano-F#3.wav",
+        "A3": "src/assets/piano-A3.wav",
         "C4": "src/assets/piano-C4.wav",
+        "D#4": "src/assets/piano-D#4.wav",
+        "F#4": "src/assets/piano-F#4.wav",
+        "A4": "src/assets/piano-A4.wav",
         "C5": "src/assets/piano-C5.wav",
+        "D#5": "src/assets/piano-D#5.wav",
+        "F#5": "src/assets/piano-F#5.wav",
+        "A5": "src/assets/piano-A5.wav",
         "C6": "src/assets/piano-C6.wav",
+        "D#6": "src/assets/piano-D#6.wav",
+        "F#6": "src/assets/piano-F#6.wav",
+        "A6": "src/assets/piano-A6.wav",
         "C7": "src/assets/piano-C7.wav"
       },
-      "attack": 0.002,
-      "release": 0.8,
-      "volumeDb": -9,
-      "soloVolumeDb": -3
+      "attack": 0.015,
+      "release": 0.4,
+      "volumeDb": -17,
+      "soloVolumeDb": -11
     }
   },
   "notes": [
