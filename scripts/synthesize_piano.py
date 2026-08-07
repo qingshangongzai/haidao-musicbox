@@ -48,10 +48,15 @@ RELEASE_TAIL = 0.6         # clean cut, not too long
 MASTER_VOLUME = 0.42       # peak amplitude before limiting
 
 # ── Hammer strike noise (felt hammer hitting string) ────────────────
+# Tuned down from the original 0.07 / 9kHz: the wideband transient was
+# audible as a "sand" hiss on every note, and it stacked into a constant
+# noise bed when the piano melody layer and the piano-timbre accompaniment
+# sounded together. 0.045 at 6kHz keeps the felt-strike "thump" while the
+# hiss drops below the mix.
 HAMMER_DURATION = 0.0025   # seconds
-HAMMER_AMP = 0.07          # relative to body
+HAMMER_AMP = 0.045          # relative to body
 HAMMER_LOWCUT = 600        # Hz
-HAMMER_HIGHCUT = 9000      # Hz — wider than music box for brightness
+HAMMER_HIGHCUT = 6000      # Hz — narrower than before to kill the hiss
 
 
 def midi_to_freq(pitch):
