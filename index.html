@@ -1158,18 +1158,6 @@
       output = new Tone.Compressor({ threshold: -2, ratio: 4, attack: 0.003, release: 0.25, knee: 3 }).toDestination();
       analyser.connect(output);
 
-      // Android WebAudio lacks the desktop compressor lookahead, so piano
-      // hammer transients punch through and clip the 16-bit output bus.
-      // Mobile only: tighten attack to 1ms, lower the threshold so peaks are
-      // tamed before the bus, and keep 3 dB of post-compressor headroom —
-      // steady peaks land around -7.6 dBFS, punch-through spikes stay below
-      // -3.3 dBFS. Desktop stays exactly as tuned.
-      if (IS_MOBILE) {
-        output.attack.value = 0.001;
-        output.threshold.value = -6;
-        output.volume.value = -3;
-      }
-
       synth = makeInstrument("musicbox", "Music-box", melody.meta.synth);
       if (synth) {
         synth.volume.value = VOL_MUSICBOX;
