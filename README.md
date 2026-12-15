@@ -38,12 +38,12 @@
 
 对技术感兴趣的朋友可以看这里（不感兴趣直接跳过没关系）：
 
-- **前端**：Vite + 原生 JS + [Tone.js](https://tonejs.github.io/)，用 `Tone.Transport` 统一时间轴调度四条音轨，Canvas 绘制能量驱动的海浪
-- **桌面壳**：Tauri 2（基于自研的[「轻壳」模板](https://gitee.com/qingshangongzai/tauri-shell)），Rust 层零业务逻辑，包体小巧
+- **前端**：原生 JS + [Tone.js](https://tonejs.github.io/)，用 `Tone.Transport` 统一时间轴调度四条音轨，Canvas 绘制能量驱动的海浪；静态页面无前端打包器，开发用 `serve`，构建由 `build-frontend.cjs` 组装
+- **桌面壳**：Tauri 2（基于自研的[「轻壳」模板](https://gitee.com/qingshangongzai/tauri-shell)），Rust 侧负责内嵌数据与采样装载、段落编排和设置持久化，包体小巧
 - **数据流水线**：Python 离线预处理——MIDI 解析成旋律 JSON、逐字歌词转时间戳数据、物理建模合成三种乐器的采样 WAV、用 basic-pitch 转录并清洗伴奏
 - **视觉素材**：全部 SVG 均为矢量自绘，无第三方图标库
 
-更完整的设计细节在 [需求文档](航向你的海岛-需求文档.md) 里。
+初步目标的设计细节见 [需求文档](航向你的海岛-需求文档.md)。
 
 ## 想一起补完吗？
 

@@ -1,19 +1,21 @@
+# Python 缓存
 *.pyc
+
+# 开发期原始素材
 【调音者：光予暗】【泠鸢yousa】《航向你的海岛》midi文件【付消音伴奏】.mid
 航向你的海岛（调教用）.mid
 一只大浪浪 - 航向你的海岛（钢琴改编）.mp3
 泠鸢yousa - 航向你的海岛 (人声).mp3
 泠鸢yousa - 航向你的海岛 (伴奏).mp3
 航向你的海岛.mid
-src/assets/vocal.mp3
-src/assets/backing.mp3
 
-# AI 工具工作目录（skills 副本，不入库）
+# AI 协作本地状态与过程草稿
 /.dsh
 /.qoder
-.git-diff.txt
+/过程性文档/
+/.git-diff.txt
 
-# ── Tauri / Node（轻壳外壳）──────────────
+# ── 构建产物与自动生成的图标 ──────────
 node_modules/
 src-tauri/target/
 dist/
@@ -31,13 +33,6 @@ src-tauri/icons/Square*.png
 src-tauri/icons/StoreLogo.png
 src-tauri/icons/android/
 src-tauri/icons/ios/
-# 临时解压目录
-tauri-shell-core-extracted/
-前端代码后移审查.md
-代码审查报告.md
-
-# AI 协作过程文档（本地草稿 / 方案 / 排查记录，不入库）
-/过程性文档/
 
 # ── Android ──────────────────────────
 # 构建产物由 gen/android 内自带的 .gitignore 覆盖；这里只保留
@@ -47,7 +42,7 @@ src-tauri/gen/android/keystore.properties
 # （同目录的 .xml 是 init 模板一次性产物，必须入库）
 src-tauri/gen/android/app/src/main/res/mipmap-*/*.png
 
-# ── macOS ────────────────────────────
+# ── macOS / 本地临时文件与备份 ────────
 .DS_Store
 # dmg 背景图预览临时目录（gen-dmg-background.cjs 调试用）
 preview/
