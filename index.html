@@ -370,7 +370,8 @@
     }
     .boat-bg {
       position: absolute;
-      left: calc(50% + 322px * var(--s));
+      /* 从海岛右缘再退让船宽与漂移量，向左漂移后贴近岛边，船首朝海岛 */
+      left: calc(50% + 386px * var(--s));
       bottom: 41%;
       width: calc(64px * var(--s));
       opacity: .95;
@@ -378,7 +379,11 @@
     }
     @keyframes boatDrift {
       from { transform: translateX(0) rotate(-2deg); }
-      to   { transform: translateX(64px) rotate(2deg); }
+      to   { transform: translateX(calc(-64px * var(--s))) rotate(2deg); }
+    }
+    /* 窄屏放不下“船宽 + 漂移量”，隐藏海面帆船，避免压岛或出画 */
+    @media (max-width: 410px) {
+      .boat-bg { display: none; }
     }
 
     /* ── Shallow-water glow: warm tint bridging deep waves → sandy shore ── */
