@@ -33,6 +33,9 @@ tauri-shell-core-extracted/
 前端代码后移审查.md
 代码审查报告.md
 
+# AI 协作过程文档（本地草稿 / 方案 / 排查记录，不入库）
+/过程性文档/
+
 # ── Android ──────────────────────────
 # 构建产物由 gen/android 内自带的 .gitignore 覆盖；这里只保留
 # 签名密码的双保险（keystore 本体在 ~/.android-keystores/，不在仓库内）
