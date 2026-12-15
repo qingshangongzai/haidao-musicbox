@@ -470,22 +470,22 @@
       .overlay, .overlay-card { animation: none; }
     }
 
-    /* ── Frameless window (Tauri): transparent drag bar + window controls ──
+    /* ── Frameless window (Tauri desktop): transparent drag bar + window controls ──
        The whole app is an immersive full-screen scene, so the title bar is a
        transparent overlay — only a thin drag strip plus the min/max/close
-       buttons top-right. Hidden entirely when opened in a plain browser. */
+       buttons top-right. Hidden by default (plain browser and Android); the
+       controls module reveals it only after confirming a desktop Tauri runtime. */
     .titlebar {
       position: fixed;
       top: 0; left: 0; right: 0;
       height: 34px;
       z-index: 1000;
-      display: flex;
+      display: none;
       align-items: center;
       justify-content: flex-end;
       pointer-events: none; /* re-enabled on the drag strip and buttons */
     }
-    /* Mobile (Android): no desktop window, so no drag strip or window buttons */
-    body.is-mobile .titlebar { display: none; }
+    body.tauri-desktop .titlebar { display: flex; }
     .titlebar .drag-region {
       position: absolute;
       inset: 0;
@@ -1825,6 +1825,7 @@
       if (/android/i.test(navigator.userAgent)) {
         document.body.classList.add("is-mobile");
       } else {
+        document.body.classList.add("tauri-desktop");
         const invoke = (cmd) => internals.invoke(cmd);
         document.getElementById("winMin").addEventListener("click", () => invoke("plugin:window|minimize"));
         document.getElementById("winClose").addEventListener("click", () => invoke("plugin:window|close"));
