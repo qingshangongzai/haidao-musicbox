@@ -1,5 +1,5 @@
 ---
-name: 提交信息
+name: commit-message-generator
 description: "按项目格式生成 Git 提交或合并信息。当开发者说提交信息、commit、写个 commit、生成提交信息、合并分支、PR 提交信息时调用。"
 ---
 

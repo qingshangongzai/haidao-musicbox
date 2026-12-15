@@ -7,6 +7,9 @@
 航向你的海岛.mid
 src/assets/vocal.mp3
 src/assets/backing.mp3
+
+# AI 工具工作目录（skills 副本，不入库）
+/.dsh
 /.qoder
 .git-diff.txt
 
