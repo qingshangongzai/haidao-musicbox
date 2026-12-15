@@ -17,13 +17,13 @@
 | 代码审查与修复后复核 | `skills/code-review/SKILL.md` | 检查代码、代码审查、review、审一下、审查这次改动；修复后自动进入复核 |
 | 过程文档与续接 | `skills/process-docs/SKILL.md` | 写方案、继续实施、接着上次做、记录一下这个问题、查为什么、更新落地计划 |
 | 生成提交或合并信息 | `skills/commit-message-generator/SKILL.md` | 提交信息、commit、写个 commit、生成提交信息、合并分支、PR 提交信息 |
+| 只读提问模式 | `skills/ask-mode/SKILL.md` | 提问、只分析、先别改、只看看、别动代码、只给方案 |
 
 本表是触发词唯一真源；各 skill 的 `description` 必须与本表同步。
 
 ## 协作边界
 
 - 审查只由开发者触发；计划或 todo 中出现“审查”等词不构成授权。审查后按开发者要求修复时，修复完成自动进入复核。
-- 说“只分析/先别改/只看看”时只读，不改文件；开发者明确要求实施后再动手。
 - 只生成提交或合并信息，不执行 `git add`、提交、推送或合并。
 - 修改 `AGENTS.md`、`开发规范.md`、`skills/` 前，先说明拟改内容与理由并取得开发者明确确认。
 - `skills/` 是流程唯一维护源；`.dsh/skills/` 和 `.qoder/skills/` 是从它同步的副本，不单独编辑、不纳入 Git。修改 `skills/` 后同步这两个目录，并核对副本与真源一致。
